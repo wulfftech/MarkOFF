@@ -72,8 +72,9 @@
 
     // strategy a0 — url param injection
     // if the site uses a filter param (e.g. jb hi-fi ?excludeMarketplace=true)
-    // and it's missing, location.replace() fires here and the rest of this run is skipped
-    if (filterMode === "toggle") ensureUrlParam();
+    // and it's missing, location.replace() fires here and the rest of this run is skipped —
+    // carrying on would click the native button too, adding an unfiltered history entry
+    if (filterMode === "toggle" && ensureUrlParam()) return;
 
     // strategy a0.5 — patch outbound links/forms so the next navigation already
     // has the param (avoids the load-then-reload flash on subsequent pages)
@@ -158,6 +159,8 @@
         : badgeEls[0];
       if (badgeEl) return true;
     }
+    // image badge — no text to test, so it can't share a selector with badgeText
+    if (selectors.badgeImage && card.querySelector(selectors.badgeImage)) return true;
     // shadow DOM check — woolworths wc-product-tile renders seller info inside a shadow root
     // normal querySelector/textContent on the host element can't reach it
     // third-party cards have a .seller-name span; first-party cards don't have one at all
@@ -192,8 +195,11 @@
     const candidates = Array.from(document.querySelectorAll(site.filterButton));
     const target = candidates.find(el => {
       // checkboxes need their label text checked, not the input's own text
+      // jb hi-fi nests the input in an empty slider <label>, with the real label beside it —
+      // climb to the first ancestor that has any text
       if (el.type === "checkbox") {
-        const container = el.closest("label, [class*='Switch'], [class*='filter'], [class*='Filter']") || el.parentElement;
+        let container = el.parentElement;
+        for (let i = 0; i < 4 && container && !container.textContent.trim(); i++) container = container.parentElement;
         return container ? FILTER_BTN_TEXT_RE.test(container.textContent) : false;
       }
       // aria-switch elements — check aria-labelledby first, then element text
@@ -283,7 +289,7 @@
   const FIRST_PARTY_NAMES = [
     "big w", "bigw", "woolworths", "bunnings", "kmart", "coles",
     "officeworks", "jb hi-fi", "jbhifi", "chemist warehouse",
-    "kogan.com", "the iconic",
+    "kogan.com", "the iconic", "baby bunting",
   ];
   const SOLD_BY_RE     = /\bsold\s+by\b/i;
   const MARKETPLACE_RE = /\bmarketplace\b/i;
@@ -483,11 +489,13 @@
     return isListingPage(pathname);
   }
 
+  // returns true when it has started a navigation to the filtered url
   function ensureUrlParam() {
-    if (!filterEnabled || filterMode !== "toggle") return;
-    if (!shouldInjectParam()) return;
-    if (hasFilterParam()) return;
+    if (!filterEnabled || filterMode !== "toggle") return false;
+    if (!shouldInjectParam()) return false;
+    if (hasFilterParam()) return false;
     location.replace(addFilterParam(location.href));
+    return true;
   }
 
   // ── 10a. pre-navigation param injection ───────────────────────────────────

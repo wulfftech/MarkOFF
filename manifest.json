@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "MarkOFF",
   "version": "1.1.4",
-  "description": "Australian retailers now sell other people's stuff on their websites. MarkOFF hides the marketplace sellers. 10 sites supported.",
+  "description": "Australian retailers now sell other people's stuff on their websites. MarkOFF hides the marketplace sellers. 12 sites supported.",
   "homepage_url": "https://github.com/wulfftech/MarkOFF",
 
   "icons": {
@@ -39,8 +39,8 @@
         "*://*.harveynorman.com.au/*",
         "*://*.myer.com.au/*",
         "*://*.jaycar.com.au/*",
-      "*://*.babybunting.com.au/*",
-      "*://*.rebel.com.au/*"
+        "*://*.babybunting.com.au/*",
+        "*://*.chemistwarehouse.com.au/*"
       ],
       "js": ["sites.js", "content/filter.js"],
       "run_at": "document_idle",

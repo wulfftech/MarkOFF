@@ -107,12 +107,13 @@ Status key:  ✅ Verified   ⏳ Needs inspection   ⚠ Partial
 
 ## ✅ JB Hi-Fi — jbhifi.com.au
 
-**Inspected:** 2026-06, re-inspected 2026-11 (fixed PDP detail selector)  
+**Inspected:** 2026-06, re-inspected 2026-11 (fixed PDP detail selector), re-inspected 2026-12 (native toggle, false warning)  
 **Test URL:** https://www.jbhifi.com.au/collections/marketplace-all-products ; https://www.jbhifi.com.au/products/koolatron-retro-mini-fridge-4l-black
 
 **Card:** `[data-testid='product-card-content']`  
 **Badge:** `[data-testid='marketplace-seller_callout_product-card']`  
-**Detail:** `[data-testid='marketplace-seller_callout_pdp'], [data-testid='marketplace-seller_callout_product-card']` + `detailUrlPattern: "^/products/"`  
+**Detail:** `[data-testid='marketplace-seller_callout_pdp']` + `detailUrlPattern: "^/products/"`  
+**Native toggle:** `[class*='Switch_switchContainer'] input[type='checkbox']`, labelled "Exclude Marketplace products"  
 
 **Notes:**
 - Shopify-based frontend - data-testid values are very stable
@@ -120,6 +121,13 @@ Status key:  ✅ Verified   ⏳ Needs inspection   ⚠ Partial
 - The `data-testid='product-card-content'` is one level inside the card root but wraps all visible content - safe to hide
 - 36 marketplace badges confirmed visible on /collections/marketplace-all-products
 - Nov 2026: product detail pages (`/products/...`) use `data-testid="marketplace-seller_callout_pdp"` rather than `marketplace-seller_callout_product-card` (which matched 0 elements on PDP). Updated `selectors.detail` and added `detailUrlPattern: "^/products/"`.
+- Dec 2026: the detail selector also listed `_product-card` as a spare. The recently viewed rail on
+  product pages uses that testid, so a first-party page warned whenever a marketplace item had been
+  viewed earlier. Shipped in v1.1.4. Now `_pdp` only.
+- Dec 2026: the native toggle is on both `/collections` and `/search`, and the selector was right all
+  along. `filter.js` looked for the label text in the wrong element, so it never matched. On `/search`
+  a click makes JB add `?excludeMarketplace=true` itself.
+- Dec 2026: `/category/*` returns 404. Pattern removed.
 
 ---
 
@@ -138,16 +146,6 @@ Status key:  ✅ Verified   ⏳ Needs inspection   ⚠ Partial
 - `[data-testid='product-hat']` is the label container inside each card — check this on a product known to be marketplace
 - Use Coles app or search for specific marketplace brands to find a known 3P product
 - `coles-targeting-` prefix is their CSS module naming convention
-
----
-
-## ✅ Chemist Warehouse — chemistwarehouse.com.au
-
-**Inspected:** Jun 2026, spot-checked again Aug 2026 — no marketplace found either time.
-
-**Notes:**
-- This file previously said "Not inspected" while sites.js said inspected:true — sites.js was right, this file just hadn't been updated. Reconciled Aug 2026.
-- If marketplace ever launches here, re-check for a "Sold by" or "Marketplace" badge on product cards.
 
 ---
 
@@ -195,7 +193,7 @@ Status key:  ✅ Verified   ⏳ Needs inspection   ⚠ Partial
 
 ## ✅ Harvey Norman — harveynorman.com.au
 
-**Inspected:** 2026-06, re-inspected 2026-08 (card selector broke, this file was never updated the first time)  
+**Inspected:** 2026-06, re-inspected 2026-08 (card selector broke, this file was never updated the first time), re-inspected 2026-12 (what else the flag can say)  
 **Test URL:** https://www.harveynorman.com.au/sale/computers-technology/drone-sale (any category sale page with 3P items works — this one had "ONLINE ONLY" hits)
 
 **Card:** `[data-testid='product-card']`  
@@ -210,6 +208,15 @@ Status key:  ✅ Verified   ⏳ Needs inspection   ⚠ Partial
 - Detail page for a flagged item showed `.product-cvps-header` = "Harvey Norman Customer Direct",
   matching `detailTextMatch` correctly. `detailUrlPattern: "\\.html"` still correct — the new card
   selector also returns 0 matches on detail pages so the DOM fallback agrees independently.
+- Dec 2026: the flag is one slot, so a promo can take it. Checked 37 products against `dropship_flag`
+  in the product page data (the site's own Customer Direct marker):
+  - Every ONLINE ONLY card checked was Customer Direct.
+  - "Clearance" replaced the flag on 3 Customer Direct items (Plum Play outdoor toys). 6 kitchenware
+    items with the same Clearance flag were first-party, so it can't be added to `badgeText`.
+  - "Contact us for price" cards carry no flag, even on Customer Direct items.
+  - Nothing else on the card tells these apart, so only the product page warning covers them.
+- Dec 2026: `/search`, `/c/` and `/category` don't exist on the site. Search is `/catalogsearch/result/?q=`,
+  categories sit at the top level (`/computers-tablets/…`, `/sale/…`) and go through the DOM fallback.
 
 ---
 
@@ -268,49 +275,67 @@ Status key:  ✅ Verified   ⏳ Needs inspection   ⚠ Partial
 
 ---
 
-## ⚠ Baby Bunting — babybunting.com.au (marketplace confirmed, selector not yet verified)
+## ✅ Baby Bunting — babybunting.com.au
 
-**Status:** Marketplace confirmed live — not yet inspected for DOM selectors  
-**Test URL:** https://www.babybunting.com.au/marketplace/about ; https://www.babybunting.com.au/search?query=pram
+**Inspected:** 2026-12
+**Test URL:** https://www.babybunting.com.au/toys ; https://www.babybunting.com.au/search?term=play%20mat
+
+**Card:** `article[data-cnstrc-item-id]`
+**Badge:** `[class*='paleLightBlue']` + `badgeText: "marketplace"`
+**Detail:** `[class*='rounded-full'][class*='inline-flex']` + `detailTextMatch: "^\\s*(marketplace online only|sold by )"` + `detailUrlPattern: "^/product/"`
 
 **Notes:**
-- Baby Bunting marketplace is live (Mirakl-powered, announced via /marketplace/about). Site docs state: "you will notice a 'Sold & Shipped By' note on the product display page which indicates that the product is sold and delivered by a Marketplace seller."
-- 10,000+ marketplace products online per site marketing.
-- Listing pages render Constructor.io `article` cards (`data-cnstrc-item-*`). First-party cards show "Only at BB" badge. Marketplace cards have no confirmed per-card badge yet.
-- PDP "Sold & Shipped By" element not yet captured — needs direct inspection of a marketplace product page.
-- Tracked in `sites.js` as `active: false, inspected: false`. Add PDP detail selector (`detail` + `detailTextMatch: "sold & shipped"`) once verified.
+- Nuxt frontend, Constructor.io search, Mirakl marketplace.
+- Product pages show a "Marketplace online only" pill next to "Sold by [seller]". Their help page says
+  "Sold & Shipped By", which isn't the wording on the page.
+- On a first visit (no cookies) the Marketplace pill is missing and the "Sold by" pill gets its pale blue
+  class. Matching on colour missed every first visit, so the detail selector goes by wording.
+  First-party pages have neither pill.
+- `rounded-full` on the detail selector keeps related-product cards out. Their pills are `rounded-3xl`.
+- There is a native "Sold By" filter, `?f_productSource=First+Party`. Not used: category paths have no
+  common fragment to limit it to, and hiding cards already covers them.
 
 ---
 
-## ⚠ Chemist Warehouse — chemistwarehouse.com.au (marketplace confirmed, previous note was wrong)
+## ✅ Chemist Warehouse — chemistwarehouse.com.au
 
-**Status:** Marketplace confirmed live since Nov 2022 — previous Jun 2026 "no marketplace found" note was incorrect  
-**Test URL:** https://www.chemistwarehouse.com.au/shop-online/all-marketplace-lines
+**Inspected:** 2026-12 (the Jun and Aug 2026 "no marketplace" notes were wrong, it launched Nov 2022)
+**Test URL:** https://www.chemistwarehouse.com.au/search?query=pillow
+
+**Card:** `[data-cy='product-grid'] > li`
+**Badge:** `span[class*='rounded-shape-button-input']` + `badgeText: "^\\s*online only\\s*$"`
+**Badge image:** `img[src*='%2FMP-']`
+**Detail:** `[data-cy='availability-delivery']` + `detailTextMatch: "sold and delivered by"` + `detailUrlPattern: "^/buy/"`
 
 **Notes:**
-- Chemist Warehouse marketplace launched Nov 2022 (Marketplacer-powered). "All Marketplace Lines" page and "Interested in becoming a Marketplace Seller?" help text are live.
-- Previous sites.js entry claimed "Inspected Jun 2026 — no marketplace found" — that inspection missed the marketplace. Entry reset to `inspected: false`.
-- Per-card marketplace badge or PDP seller signal not yet verified — needs selector research before enabling.
-- Tracked in `sites.js` as `active: false, inspected: false`.
+- Their help centre says "Online Only" items are marketplace items. A promo roundel can take the badge's
+  spot, and the badge alone missed 13 of 33 marketplace cards.
+- Marketplace product photos are named `MP-…`, first-party ones aren't. Badge or image together matched
+  the site's own `marketplace_line` flag on 80/80 cards over 4 searches (33 marketplace, 47 not).
+- The image goes through the Next.js proxy, so the slash before `MP-` is URL-encoded in `src`.
+- Product pages read "This item is sold and delivered by [seller] (Marketplace)". First-party pages
+  have no seller text.
+- No native filter. Cards render client-side.
 
 ---
 
-## ⚠ Rebel Sport — rebel.com.au (marketplace confirmed, selector not yet verified)
+## ✅ Rebel Sport — rebelsport.com.au (no marketplace)
 
-**Status:** Marketplace confirmed live — not yet inspected for DOM selectors  
-**Test URL:** https://rebel.com.au ; https://www.rebel.com.au/marketplace
+**Inspected:** 2026-12
+**Test URL:** https://www.rebelsport.com.au/help-centre/online-only-fangear
 
 **Notes:**
-- Rebel Sport marketplace is live (Rithum/DSCO-powered; seller requirements documented at knowledge.rithum.com).
-- Per-card badge and PDP seller signal not yet verified — needs selector research before enabling.
-- Tracked in `sites.js` as `active: false, inspected: false`.
+- No marketplace found. Some Online Only items ship from a supplier, but the help centre says the buyer
+  is purchasing from rebel.
+- The old entry pointed at `rebel.com.au`, which belongs to an unrelated company. It also treated the
+  supplier integration (Rithum/DSCO) as a marketplace.
 
 ---
 
 ## Inspection workflow
 
 1. Open test URL in Chrome DevTools
-2. Open DevTools console, paste `_dev/devtools-probe.js`
+2. Open DevTools console, paste `dev/devtools-probe.js`
 3. Review output — note card root selector and badge selector
 4. Verify with: `document.querySelectorAll('CARD_SEL').length` vs page product count
 5. Verify with: `document.querySelectorAll('BADGE_SEL').length` vs visible marketplace items

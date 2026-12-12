@@ -29,24 +29,14 @@
 | Woolworths (Everyday Market) | Shadow-DOM seller check + "Hide Everyday Market" chip |
 | Bunnings | `p.text-brand-marketplace-primary` badge on product cards |
 | Kmart | `kosmos-ds-Box[role=status]` badge ("Marketplace") |
-| JB Hi-Fi | URL param `?excludeMarketplace=true` on collections, card badge on search, detail warning |
+| JB Hi-Fi | URL param `?excludeMarketplace=true` on collections, native toggle on search, detail warning |
 | Harvey Norman (Customer Direct) | `ONLINE ONLY` flag on listing cards, detail page warning |
 | Myer (Myer Market) | Detail page warning (listing pages don't expose seller identity) |
 | Kogan | Detail page warning with own-seller suppression |
 | THE ICONIC | Currently unverified — seller identity hidden client-side |
 | Jaycar | URL param `?excludeEa=1` (Extended Assortment) on search + category pages |
-
-## Confirmed marketplaces — pending selector verification
-
-The following Australian retailers run live third-party marketplaces. MarkOFF does not filter them yet because a reliable client-side signal (per-card badge, server-side URL param, or PDP seller text) has not been verified. They are tracked in `sites.js` as inactive/unverified so they surface in the popup for follow-up.
-
-| Retailer | Domain | Marketplace status | Known signal | What's needed |
-|---|---|---|---|---|
-| Baby Bunting | babybunting.com.au | Live (Mirakl-powered) | PDP "Sold & Shipped By" note per site docs | Exact PDP DOM selector; per-card listing badge if any |
-| Chemist Warehouse | chemistwarehouse.com.au | Live since Nov 2022 (Marketplacer) | "All Marketplace Lines" page live | Per-card or PDP seller signal |
-| Rebel Sport | rebel.com.au | Live (Rithum/DSCO-powered) | Seller integrations documented | Per-card badge or PDP seller signal |
-
-Once a selector is verified, flip `active: true` and `inspected: true` in `sites.js`, add the domain to `manifest.json` matches, and bump the version.
+| Chemist Warehouse | `Online only` badge or `MP-` product image on cards, detail page warning |
+| Baby Bunting | `Marketplace` pill on product cards, detail page warning |
 
 ---
 
@@ -93,7 +83,7 @@ icons/                icon assets
 
 * The extension reloads itself programmatically during development via `window.postMessage({ type: 'MARKOFF_RELOAD' }, '*')` from any injected page. Saves having to visit `chrome://extensions` every five minutes.
 
-* Harvey Norman uses "ONLINE ONLY" as the listing-page signal for Customer Direct items. Real transparent of them.
+* Harvey Norman uses "ONLINE ONLY" as the listing-page signal for Customer Direct items. Real transparent of them. Put the item on clearance and the flag says "Clearance" instead, so some slip through listings. The product page still warns you.
 
 * THE ICONIC hides seller identity on listing and product pages entirely. Their old `data-track-affiliation` badge turned out to be Citrus sponsored-ad placements, not seller identity, so it's disabled until they leak a real signal. About 42% of their GMV is third-party, so statistically you're probably fine.
 

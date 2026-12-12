@@ -39,7 +39,8 @@ async function snapshot(page, s) {
     const re = cfg.selectors.badgeText ? new RegExp(cfg.selectors.badgeText, "i") : null;
     const badged = cards.filter((c) => {
       const els = cfg.selectors.badge ? (c.matches(cfg.selectors.badge) ? [c] : Array.from(c.querySelectorAll(cfg.selectors.badge))) : [];
-      return re ? els.some((e) => re.test(e.textContent)) : els.length > 0;
+      const byBadge = re ? els.some((e) => re.test(e.textContent)) : els.length > 0;
+      return byBadge || (!!cfg.selectors.badgeImage && !!c.querySelector(cfg.selectors.badgeImage));
     });
     const w = document.getElementById("markoff-detail-warning");
     const b = document.getElementById("markoff-count-badge");
@@ -55,6 +56,8 @@ async function snapshot(page, s) {
       badgeText: b ? b.textContent : null,
       warning: !!w,
       warningVisible: !!(w && w.offsetParent !== null),
+      // what the banner is attached to — tells a real hit from one in a related-products rail
+      warningAnchor: w?.nextElementSibling ? `${w.nextElementSibling.dataset.testid || w.nextElementSibling.className} "${w.nextElementSibling.textContent.trim().slice(0, 70)}"` : null,
       styles: !!document.getElementById("markoff-styles"),
       patchedLinks: document.querySelectorAll("a[data-markoff-original-href]").length,
       bodyLen: document.body ? document.body.innerText.length : 0,
@@ -268,7 +271,7 @@ async function detailPair(page, s, mpUrls, fpUrls, mpId, fpId, opts = {}) {
       if (blocked(sn)) continue;
       const ch = sn.warning ? await churn(page) : null;
       const pass = sn.warning === wantWarning;
-      rec(id, pass, `${sn.path} warning=${sn.warning} visible=${sn.warningVisible}${ch ? ` reinserted ${ch.warn}x in 3s` : ""}`);
+      rec(id, pass, `${sn.path} warning=${sn.warning} visible=${sn.warningVisible}${ch ? ` reinserted ${ch.warn}x in 3s, anchor=${sn.warningAnchor}` : ""}`);
       if (ch) rec(`${id}-churn`, ch.warn === 0, `warning re-inserted ${ch.warn} times in 3s on a static page`);
       return sn;
     }
@@ -346,11 +349,12 @@ suites.jbhifi = async (page) => {
   rec("A-31", /excludeMarketplace=true/.test(sn.url), `final url ${sn.url}`);
   rec("C-12a", /excludeMarketplace=true/.test(sn.url), "param injected on /collections");
   rec("C-13", sn.patchedLinks > 0, `links patched with param: ${sn.patchedLinks}`);
-  const toggle = await page.evaluate((sel) => {
-    const el = Array.from(document.querySelectorAll(sel)).find((e) => /exclude marketplace/i.test((e.closest("label, [class*='Switch'], [class*='filter'], [class*='Filter']") || e.parentElement)?.textContent || ""));
+  const readToggle = () => page.evaluate((sel) => {
+    const el = Array.from(document.querySelectorAll(sel)).find((e) => /exclude marketplace/i.test(e.closest("[class*='Switch_switchContainer']")?.textContent || ""));
     return el ? { checked: el.checked } : null;
   }, s.filterButton);
-  rec("A-34", !!toggle, `native toggle ${toggle ? `found, checked=${toggle.checked}` : "not found"}`);
+  const toggle = await readToggle();
+  rec("A-34", toggle?.checked === true, `/collections native toggle ${toggle ? `found, checked=${toggle.checked}` : "not found"}`);
   rec("A-jb-cards", sn.badgedCards === 0, `MP cards remaining after server filter: ${sn.badgedCards}/${sn.cards}`);
   // C-14: GET form submit to an eligible path picks up the param
   await page.evaluate(() => {
@@ -362,9 +366,21 @@ suites.jbhifi = async (page) => {
   await page.waitForTimeout(5000);
   rec("C-14", /excludeMarketplace=true/.test(page.url()), `form-submitted url ${page.url()}`);
 
-  await open(page, "https://www.jbhifi.com.au/search?query=headphones", 7000);
+  // /search: no redirect from us — the native toggle gets clicked and jb adds the param itself
+  const loads = [];
+  const onNav = (r) => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) loads.push(r.url()); };
+  page.on("request", onNav);
+  await open(page, "https://www.jbhifi.com.au/search?query=bluetooth%20adapter", 9000);
+  page.off("request", onNav);
   sn = await snapshot(page, s);
-  rec("C-12b", !/excludeMarketplace/.test(sn.url), `/search not param-injected: ${sn.url}`);
+  const st = await readToggle();
+  rec("C-12b", !loads.some((u) => /excludeMarketplace/.test(u)), `/search page loads: ${loads.join(" → ")}`);
+  rec("A-34b", st?.checked === true && /excludeMarketplace=true/.test(sn.url) && sn.badgedCards === 0, `/search toggle checked=${st?.checked}, MP cards left=${sn.badgedCards}/${sn.cards}, url ${sn.url}`);
+  await page.goBack({ waitUntil: "domcontentloaded" }).catch(() => {});
+  await page.waitForTimeout(3000);
+  rec("A-34c", !/excludeMarketplace/.test(page.url()) || !/jbhifi/.test(page.url()), `back button after the toggle click lands on ${page.url()}`);
+  await open(page, "https://www.jbhifi.com.au/search?query=bluetooth%20adapter", 9000);
+  sn = await snapshot(page, s);
   rec("A-35", sn.styles, `/search loaded, cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
   const searchLinks = await cardLinks(page, s, "^/products/");
 
@@ -372,11 +388,6 @@ suites.jbhifi = async (page) => {
   sn = await snapshot(page, s);
   const mp = (await anyLinks(page, "^/products/", 4));
   rec("A-jb-mpcoll", true, `marketplace-all-products with param: cards=${sn.cards} url=${sn.url}`);
-
-  await page.goto("https://www.jbhifi.com.au/category/headphones", { waitUntil: "domcontentloaded" }).catch(() => {});
-  await page.waitForTimeout(5000);
-  sn = await snapshot(page, s);
-  rec("A-66", !/excludeMarketplace/.test(sn.url), `/category url ${sn.url} (status page title "${sn.title}")`);
 
   await detailPair(page, s, searchLinks.mp.concat(["https://www.jbhifi.com.au/products/koolatron-retro-mini-fridge-4l-black"]), searchLinks.fp, "A-32", "A-jb-1p");
 };
@@ -388,12 +399,17 @@ suites.harveynorman = async (page) => {
   if (blocked(sn)) return rec("A-harveynorman", null, `blocked: ${sn.title}`);
   rec("A-HN-list", sn.cards > 0 && sn.hidden === sn.badgedCards, `${sn.path} cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
   const links = await cardLinks(page, s, "\\.html$");
-  const cats = await anyLinks(page, "^/(c|category)/", 2);
-  if (cats[0]) {
-    await open(page, cats[0], 5000);
-    const c = await snapshot(page, s);
-    rec("A-67", c.styles, `${c.path} cards=${c.cards} hidden=${c.hidden}`);
-  } else rec("A-67", null, "no /c/ or /category link on page");
+  // category urls only work through the DOM fallback, search through listingPatterns
+  await open(page, "https://www.harveynorman.com.au/car-travel-pet-supplies/travel", 8000);
+  sn = await snapshot(page, s);
+  rec("A-67", sn.badgedCards > 0 && sn.hidden === sn.badgedCards, `${sn.path} cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
+  await open(page, "https://www.harveynorman.com.au/catalogsearch/result/?q=drone", 8000);
+  sn = await snapshot(page, s);
+  rec("A-67b", sn.cards > 0 && sn.hidden === sn.badgedCards, `${sn.path} cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
+  // a Customer Direct item whose listing flag reads "Clearance" — the page warning is its only cover
+  await open(page, "https://www.harveynorman.com.au/plum-play-water-park-shower-tower-with-slide-and-sprinklers-for-kids-blue.html");
+  sn = await snapshot(page, s);
+  rec("A-69", sn.warning, `Clearance-flagged Customer Direct page: ${sn.path} warning=${sn.warning}`);
   await detailPair(page, s, links.mp.concat(["https://www.harveynorman.com.au/zlos-sun-angle-navigator.html"]), links.fp, "A-39", "A-40");
 };
 
@@ -482,6 +498,69 @@ suites.jaycar = async (page) => {
   rec("A-60", /excludeEa=1/.test(sn.url), `/search url ${sn.url}`);
 };
 
+suites.babybunting = async (page) => {
+  const s = site("babybunting");
+  await open(page, "https://www.babybunting.com.au/toys");
+  let sn = await snapshot(page, s);
+  if (blocked(sn)) return rec("B-babybunting", null, `blocked: ${sn.title}`);
+  rec("B-03", sn.badgedCards > 0 && sn.badgedCards < sn.cards && sn.hidden === sn.badgedCards, `${sn.path} cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
+  const links = await cardLinks(page, s, "^/product/");
+  await setPrefs({ filterMode: "highlight" });
+  await sendToActive({ type: "MARKOFF_MODE", mode: "highlight" });
+  await page.waitForTimeout(900);
+  const h = await snapshot(page, s);
+  rec("B-13", h.hidden === 0 && h.highlighted > 0 && h.highlighted === h.badgedCards, `highlight: highlighted=${h.highlighted} badged=${h.badgedCards} hidden=${h.hidden}`);
+  await setPrefs({ filterMode: "toggle" });
+  await open(page, "https://www.babybunting.com.au/search?term=play%20mat");
+  sn = await snapshot(page, s);
+  rec("B-14", sn.badgedCards > 0 && sn.hidden === sn.badgedCards, `/search cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
+  // first visit renders the seller pills differently from later ones — check both
+  await ctx.clearCookies();
+  await detailPair(page, s, links.mp, links.fp, "B-02", "B-15");
+  await detailPair(page, s, links.mp, [], "B-20", null);
+};
+
+suites.chemistwarehouse = async (page) => {
+  const s = site("chemistwarehouse");
+  await open(page, "https://www.chemistwarehouse.com.au/search?query=pillow", 8000);
+  let sn = await snapshot(page, s);
+  if (blocked(sn) || sn.cards === 0) return rec("B-chemistwarehouse", null, `blocked: ${sn.title}`);
+  rec("B-07", sn.badgedCards > 0 && sn.hidden === sn.badgedCards, `/search cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
+  // promo roundels displace the ONLINE ONLY badge — those cards are caught by image name only
+  const promo = await page.evaluate((cardSel) => {
+    const c = Array.from(document.querySelectorAll(cardSel)).filter((e) => e.querySelector("img[src*='%2FMP-']") && !/online only/i.test(e.textContent));
+    return { n: c.length, hidden: c.filter((e) => e.classList.contains("markoff-hidden")).length };
+  }, s.selectors.card);
+  rec("B-16", promo.n ? promo.hidden === promo.n : null, `marketplace cards without the badge hidden: ${promo.hidden}/${promo.n}`);
+  const links = await cardLinks(page, s, "^/buy/");
+  await open(page, "https://www.chemistwarehouse.com.au/shop-online/200021/baby-bottles", 8000);
+  sn = await snapshot(page, s);
+  rec("B-17", sn.cards > 0 && sn.hidden === sn.badgedCards, `first-party category cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
+  const fp = await cardLinks(page, s, "^/buy/");
+  await detailPair(page, s, links.mp, links.fp.concat(fp.fp), "B-18", "B-19");
+};
+
+// F-09: page postMessage → content script → service worker → chrome.runtime.reload()
+// runs last — the reload orphans content scripts in open pages
+suites.reload = async (page, extId) => {
+  // without developer mode, chromium leaves an unpacked extension disabled after it reloads itself
+  await page.goto("chrome://extensions/");
+  await page.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+  await open(page, "https://www.babybunting.com.au/marketplace/about", 4000);
+  const styles = await page.evaluate(() => !!document.getElementById("markoff-styles"));
+  if (!styles) return rec("F-09", null, "content script did not run on the page");
+  // the old worker closing is the proof of the reload. playwright doesn't always surface the new
+  // one, so check it came back through the popup page and a fresh content script instead
+  const died = sw.waitForEvent("close", { timeout: 15000 }).then(() => true, () => false);
+  await page.evaluate(() => window.postMessage({ type: "MARKOFF_RELOAD" }, "*"));
+  const closed = await died;
+  await page.waitForTimeout(4000);
+  await open(page, "https://www.babybunting.com.au/marketplace/about", 4000);
+  const again = await page.evaluate(() => !!document.getElementById("markoff-styles"));
+  const popup = await open(page, `chrome-extension://${extId}/popup/popup.html`, 800);
+  rec("F-09", closed && again && !popup, `worker closed=${closed}, content script runs after reload=${again}, popup opens=${!popup}${popup ? ` (${popup.error})` : ""}`);
+};
+
 suites.offsite = async (page) => {
   await open(page, "https://example.com/", 2500);
   const sn = await page.evaluate(() => ({ styles: !!document.getElementById("markoff-styles"), badge: !!document.getElementById("markoff-count-badge") }));
@@ -544,23 +623,24 @@ suites.popup = async (page, extId) => {
     viewport: { width: 1366, height: 900 },
     locale: "en-AU",
     timezoneId: "Australia/Sydney",
-    args: [`--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`, "--disable-blink-features=AutomationControlled"],
+    args: [`--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`],
   });
   sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker");
   const extId = sw.url().split("/")[2];
   await setPrefs({ globalEnabled: true, filterMode: "toggle" });
 
   const page = ctx.pages()[0] || await ctx.newPage();
-  page.on("console", (m) => { if (m.type() === "error" && /chrome-extension:/.test(m.location()?.url || "")) consoleErrors.push(`${page.url()} :: ${m.text()}`); });
+  // chrome-extension://invalid/ is chrome's stand-in when the page itself probes for extensions (jb does)
+  page.on("console", (m) => { if (m.type() === "error" && /chrome-extension:\/\/(?!invalid)/.test(m.location()?.url || "")) consoleErrors.push(`${page.url()} :: ${m.text()} :: ${m.location().url}`); });
   page.on("pageerror", (e) => { if (/chrome-extension:/.test(e.stack || "")) consoleErrors.push(`${page.url()} :: ${e.message}`); });
 
-  const order = ["popup", "offsite", "bigw", "bunnings", "kmart", "jbhifi", "harveynorman", "myer", "kogan", "theiconic", "jaycar", "woolworths"];
+  const order = ["popup", "offsite", "bigw", "bunnings", "kmart", "jbhifi", "harveynorman", "myer", "kogan", "theiconic", "jaycar", "woolworths", "babybunting", "chemistwarehouse", "reload"];
   for (const id of order) {
     if (ONLY.length && !ONLY.includes(id)) continue;
     console.log(`\n== ${id} ==`);
     try { await suites[id](page, extId); }
     catch (e) { rec(`${id}-crash`, false, e.message.split("\n")[0]); }
-    await setPrefs({ globalEnabled: true, filterMode: "toggle" });
+    if (id !== "reload") await setPrefs({ globalEnabled: true, filterMode: "toggle" });
   }
   rec("F-10", consoleErrors.length === 0, consoleErrors.length ? consoleErrors.slice(0, 5).join(" | ") : "no extension-sourced console errors");
 

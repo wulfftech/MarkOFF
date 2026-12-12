@@ -9,9 +9,9 @@ Live runs: `tests/runner/live-extension-tests.js` (Playwright Chromium with the 
 
 ---
 
-## Category A — Per-retailer filtering (tests A-01 → A-80)
+## Category A — Per-retailer filtering (tests A-01 → A-70)
 
-Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey Norman, Myer, Kogan, THE ICONIC, Jaycar) = 80 tests.
+The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey Norman, Myer, Kogan, THE ICONIC, Jaycar. Chemist Warehouse and Baby Bunting are in category B.
 
 ### A-01 Big W — card selector matches live products
 - **Site:** bigw.com.au
@@ -51,7 +51,7 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Site:** bigw.com.au
 - **Page:** /product/*/p/* (first-party item)
 - **Assertion:** no `#markoff-detail-warning` banner
-- **Status:** ⚠️ Blocked — Akamai "Access Denied" on every Big W PDP, even from a fresh profile (2026-11-07)
+- **Status:** ⚠️ Blocked — Akamai "Access Denied" in automation (2026-11-07) and in a normal Edge window (2026-12-12). Manual check needed
 
 ### A-07 Big W — `/marketplace` redirects to `/collection/marketplace`
 - **Site:** bigw.com.au
@@ -63,7 +63,7 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Site:** bigw.com.au
 - **Page:** /product/* (non-marketplace PDP)
 - **Assertion:** filter.js runs without exception; badge count = 0
-- **Status:** ⚠️ Blocked — Akamai on Big W PDPs (2026-11-07)
+- **Status:** ⚠️ Blocked — same Akamai block as A-06 (2026-12-12). Manual check needed
 
 ---
 
@@ -79,7 +79,7 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Page:** /shop/search/products?searchTerm=headphones
 - **Selector:** `.seller-name` inside `wc-product-tile.shadowRoot`
 - **Assertion:** shadow seller text present on 3P cards; absent on 1P cards
-- **Status:** ⚠️ Inconclusive 2026-11-07 — 21 tiles with shadow roots, but 0 `.seller-name`: the native chip had already applied `isHideEverydayMarketProducts`, so no 3P tiles were left to inspect. Re-test with the chip off
+- **Status:** ⚠️ Not testable 2026-12-12 — Woolworths' website is offline (its own outage page, HTTP 503). Last run 2026-11-07 was inconclusive: the native chip had already removed the 3P tiles. Re-test with the chip off
 
 ### A-11 Woolworths — shadowOwnSeller scopes to "woolworths" only
 - **Site:** woolworths.com.au
@@ -187,13 +187,13 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Site:** kmart.com.au
 - **Page:** /product/* (1P item with marketplace item in related-products rail)
 - **Assertion:** no false-positive warning from carousel badge
-- **Status:** ⚠️ Blocked — Akamai "Access Denied" on Kmart PDPs and /search (2026-11-07). Listing still OK: 10/53 hidden on /collection/marketplace-baby-nursery/
+- **Status:** ⚠️ Partly checked 2026-12-12 in a normal Edge window: /product/travel-mirror-43013210/ has 8 Marketplace badges outside the seller block and "Kmart" inside it, and no warning showed. Doesn't count as a pass, because that browser's MarkOFF copy also showed no warning on a marketplace page (A-28). Blocked in automation
 
 ### A-28 Kmart — visible anchor preferred (offsetParent check)
 - **Site:** kmart.com.au
 - **Page:** /product/* (marketplace PDP with mobile+desktop badge duplicates)
 - **Assertion:** warning attaches to visible `.show-on-mobile` / `.hide-on-mobile` block
-- **Status:** ⚠️ Blocked — Akamai on Kmart PDPs (2026-11-07)
+- **Status:** ⚠️ Open 2026-12-12 — no warning on /product/rockit-automatic-rechargeable-rocker-for-pramstroller-110172649/ in Edge, though the selector matches the visible seller block. The installed MarkOFF version wasn't confirmed (v1.1.0 had the F-01 stub, which would explain it). Re-test on current code. Blocked in automation
 
 ---
 
@@ -219,7 +219,7 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Site:** jbhifi.com.au
 - **Page:** /products/koolatron-retro-mini-fridge-4l-black
 - **Assertion:** `[data-testid='marketplace-seller_callout_pdp']` found; `_product-card` matches 0
-- **Status:** ✅ Verified Nov 2026
+- **Status:** ✅ Verified (live run 2026-12-12: warning sits on the `_pdp` callout, 0 re-insertions)
 
 ### A-33 JB Hi-Fi — detailUrlPattern "^/products/" recognized
 - **Site:** jbhifi.com.au
@@ -227,18 +227,30 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Assertion:** isListingPage() returns false on PDP
 - **Status:** ✅ Verified (cardsOnDetail = 0)
 
-### A-34 JB Hi-Fi — native toggle button on collections pages
+### A-34 JB Hi-Fi — native toggle is found and on after the URL param is applied
 - **Site:** jbhifi.com.au
 - **Page:** /collections/*
 - **Selector:** `[class*='Switch_switchContainer'] input[type='checkbox']`
-- **Assertion:** button found and clickable
-- **Status:** ❌ Not found 2026-11-07 — `[class*='Switch_switchContainer'] input[type='checkbox']` with an "exclude marketplace" label matched nothing on /collections with the param active. Secondary strategy only (the URL param still filters); needs re-inspection
+- **Assertion:** toggle labelled "Exclude Marketplace products" found and checked
+- **Status:** ✅ Verified (live run 2026-12-12). The selector was right all along, filter.js read the label from the wrong element
+
+### A-34b JB Hi-Fi — native toggle gets clicked on /search
+- **Site:** jbhifi.com.au
+- **Page:** /search?query=bluetooth%20adapter
+- **Assertion:** toggle checked, JB adds excludeMarketplace=true itself, no marketplace cards left
+- **Status:** ✅ Verified (live run 2026-12-12: 0/36 marketplace cards left)
+
+### A-34c JB Hi-Fi — back button still works after the toggle click
+- **Site:** jbhifi.com.au
+- **Page:** /search?query=bluetooth%20adapter
+- **Assertion:** one Back returns to the unfiltered URL and isn't bounced forward again
+- **Status:** ✅ Verified (live run 2026-12-12)
 
 ### A-35 JB Hi-Fi — no crash on /search (Algolia may return 0 results in headless)
 - **Site:** jbhifi.com.au
 - **Page:** /search?query=headphones
 - **Assertion:** filter.js runs without exception even with 0 cards
-- **Status:** ✅ Verified (live run 2026-11-07, `live-extension-tests.js`: /search?query=headphones rendered 36 cards in a headed browser, no errors, param not injected)
+- **Status:** ✅ Verified (live run 2026-12-12: 36 cards, no errors, no page load with the param)
 
 ---
 
@@ -386,7 +398,7 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Site:** jaycar.com.au
 - **Page:** /3d-printers-supplies/c/10
 - **Assertion:** button shows "Marketplace Items Hidden" when param active
-- **Status:** ⚠️ Blocked — Forter challenge renders an empty page in automation (2026-11-07); manual check needed
+- **Status:** ✅ Verified in a normal Edge window 2026-12-12: /c/10 redirected to ?excludeEa=1 and the button read "Marketplace Items Hidden". Ran on the installed copy, version not confirmed. Automation is blocked by Forter
 
 ### A-59 Jaycar — no per-card badge (card="" empty)
 - **Site:** jaycar.com.au
@@ -404,7 +416,7 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Site:** jaycar.com.au
 - **Page:** /search with ?excludeEa=1
 - **Assertion:** switching to highlight mode removes param (history.replaceState)
-- **Status:** ⚠️ Blocked — Forter (2026-11-07); manual check needed
+- **Status:** ⚠️ Blocked — Forter in automation (2026-12-12). Needs the popup's highlight mode, so manual check only
 
 ---
 
@@ -432,17 +444,23 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Assertion:** isListingPage() returns true
 - **Status:** ✅ Verified (/collection/ loaded)
 
-### A-66 JB Hi-Fi — `/category` in listingPatterns
+### A-66 JB Hi-Fi — `/category` removed from listingPatterns
 - **Site:** jbhifi.com.au
 - **Page:** /category/*
-- **Assertion:** isListingPage() returns true (but param NOT injected — filterUrlParamPatterns only /collections)
-- **Status:** ✅ Pattern OK, no param injected on /category (2026-11-07) — but jbhifi.com.au/category/* now 404s, so the pattern is dead weight
+- **Assertion:** pattern gone; /search and /collections still filter
+- **Status:** ✅ Done 2026-12-12 — /category/* returns 404
 
-### A-67 Harvey Norman — `/c/` and `/category` in listingPatterns
+### A-67 Harvey Norman — category pages filter through the DOM fallback
 - **Site:** harveynorman.com.au
-- **Page:** /c/* and /category/*
-- **Assertion:** isListingPage() returns true
-- **Status:** ✅ Covered by DOM fallback (2026-11-07) — HN listings now live at /sale/… and /computers-tablets/…, not /c/ or /category; cards found via selector (40 on drone-sale). drone-sale currently shows 0 ONLINE ONLY flags (all 40 read "BONUS E-GIFT CARD"), so a promo flag may displace ONLINE ONLY on a Customer Direct card
+- **Page:** /car-travel-pet-supplies/travel
+- **Assertion:** every ONLINE ONLY card hidden, with no category fragment in listingPatterns
+- **Status:** ⚠️ Not run — Harvey Norman served an empty page to the runner (2026-12-12). Selectors checked by hand on the live page only
+
+### A-67b Harvey Norman — `/catalogsearch` in listingPatterns
+- **Site:** harveynorman.com.au
+- **Page:** /catalogsearch/result/?q=drone
+- **Assertion:** every ONLINE ONLY card hidden
+- **Status:** ⚠️ Not run — same empty page as A-67. /search, /c/ and /category were dropped because the site doesn't use them
 
 ### A-68 Myer — `/search` and `/c/` in listingPatterns
 - **Site:** myer.com.au
@@ -450,11 +468,23 @@ Eight tests per active retailer (Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, H
 - **Assertion:** isListingPage() returns true
 - **Status:** ✅ Verified (live run 2026-11-07, `live-extension-tests.js`: /c/… and /search load, nothing hidden)
 
+### A-69 Harvey Norman — Clearance-flagged Customer Direct item still warns
+- **Site:** harveynorman.com.au
+- **Page:** /plum-play-water-park-shower-tower-with-slide-and-sprinklers-for-kids-blue.html
+- **Assertion:** product page warning shows (its listing card reads "Clearance", so listings miss it)
+- **Status:** ⚠️ Not run — same empty page as A-67
+
+### A-70 JB Hi-Fi — marketplace item in the recently viewed rail doesn't trigger a warning
+- **Site:** jbhifi.com.au
+- **Page:** /products/tp-link-bluetooth-5-3-nano-usb-adapter, after viewing a marketplace product
+- **Assertion:** no warning on the first-party page (runner id `A-jb-1p`)
+- **Status:** ✅ Verified (live run 2026-12-12). Was a false warning in v1.1.4, fixed by dropping `_product-card` from the detail selector
+
 ---
 
-## Category B — New marketplaces pending verification (tests B-01 → B-12)
+## Category B — New marketplaces (tests B-01 → B-20)
 
-Three confirmed marketplaces with no verified selectors yet.
+Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to have no marketplace.
 
 ### B-01 Baby Bunting — marketplace page exists
 - **Site:** babybunting.com.au
@@ -462,21 +492,21 @@ Three confirmed marketplaces with no verified selectors yet.
 - **Assertion:** page loads; "Sold & Shipped By" note documented
 - **Status:** ✅ Verified (webfetch)
 
-### B-02 Baby Bunting — PDP "Sold & Shipped By" DOM element found
+### B-02 Baby Bunting — warning shows on a marketplace product page, first visit
 - **Site:** babybunting.com.au
-- **Page:** /product/* (marketplace item)
-- **Assertion:** element containing "Sold & Shipped By" found; selector captured
-- **Status:** ⬜ Pending (need marketplace item PDP URL)
+- **Page:** /product/* (marketplace item), cookies cleared
+- **Assertion:** warning sits on the "Sold by [seller]" pill, the only seller pill on a first visit
+- **Status:** ✅ Verified (live run 2026-12-12, fixed after failing in the first run that day: the selector went by colour)
 
-### B-03 Baby Bunting — per-card listing badge found (if any)
+### B-03 Baby Bunting — marketplace cards hidden on a category page
 - **Site:** babybunting.com.au
-- **Page:** /search?query=pram
-- **Assertion:** card-level marketplace indicator found or confirmed absent
-- **Status:** ⬜ Pending (Constructor.io cards show "Only at BB" = first-party)
+- **Page:** /toys
+- **Assertion:** every card with the Marketplace pill hidden, the rest visible
+- **Status:** ✅ Verified (live run 2026-12-12: 16/16 hidden, 48 cards)
 
-### B-04 Baby Bunting — sites.js entry created (active:false, inspected:false)
-- **Assertion:** sites.js has babybunting entry; manifest.json includes domain
-- **Status:** ✅ Done (v1.1.2)
+### B-04 Baby Bunting — sites.js entry active and inspected
+- **Assertion:** active:true, inspected:true; manifest.json includes domain
+- **Status:** ✅ Done 2026-12-12
 
 ### B-05 Chemist Warehouse — marketplace page exists
 - **Site:** chemistwarehouse.com.au
@@ -488,37 +518,85 @@ Three confirmed marketplaces with no verified selectors yet.
 - **Assertion:** sites.js note updated to reflect Nov 2022 marketplace launch
 - **Status:** ✅ Done (v1.1.2)
 
-### B-07 Chemist Warehouse — per-card or PDP seller signal found
+### B-07 Chemist Warehouse — marketplace cards hidden on search
 - **Site:** chemistwarehouse.com.au
-- **Page:** /shop-online/all-marketplace-lines
-- **Assertion:** marketplace badge or "sold by" text found on cards/PDP
-- **Status:** ⬜ Pending (bot protection blocked headless navigation)
+- **Page:** /search?query=pillow
+- **Assertion:** every card with the Online Only badge or an MP- image hidden
+- **Status:** ✅ Verified (live run 2026-12-12: 16/16 hidden, 20 cards). Signal matched the site's own marketplace_line flag on 80/80 cards over 4 searches
 
-### B-08 Chemist Warehouse — sites.js entry created (active:false, inspected:false)
-- **Assertion:** sites.js has chemistwarehouse entry reset to inspected:false
-- **Status:** ✅ Done (v1.1.2)
+### B-08 Chemist Warehouse — sites.js entry active and inspected
+- **Assertion:** active:true, inspected:true; manifest.json includes domain
+- **Status:** ✅ Done 2026-12-12
 
-### B-09 Rebel Sport — marketplace page exists
-- **Site:** rebel.com.au
-- **Page:** rebel.com.au (homepage)
-- **Assertion:** marketplace integration documented (Rithum/DSCO)
-- **Status:** ✅ Verified (web search)
+### B-09 Rebel Sport — right domain, no marketplace
+- **Site:** rebelsport.com.au
+- **Page:** /help-centre/online-only-fangear
+- **Assertion:** site says who the seller is
+- **Status:** ✅ Checked 2026-12-12 — help centre says the buyer purchases from rebel. The old domain, rebel.com.au, is an unrelated company
 
-### B-10 Rebel Sport — per-card badge or PDP seller signal found
-- **Site:** rebel.com.au
-- **Page:** /marketplace or product listing
-- **Assertion:** seller/badge signal found
-- **Status:** ⬜ Pending (site not yet loaded in browser)
+### B-10 Rebel Sport — no seller signal on the site
+- **Site:** rebelsport.com.au
+- **Page:** listing and product pages
+- **Assertion:** no marketplace badge or third-party seller text
+- **Status:** ✅ Checked 2026-12-12 — none found
 
-### B-11 Rebel Sport — sites.js entry created (active:false, inspected:false)
-- **Assertion:** sites.js has rebelsport entry; manifest.json includes domain
-- **Status:** ✅ Done (v1.1.2)
+### B-11 Rebel Sport — sites.js entry inactive and inspected
+- **Assertion:** active:false, inspected:true; rebel.com.au removed from manifest.json
+- **Status:** ✅ Done 2026-12-12
 
 ### B-12 New marketplace — officeworks/coles still confirmed no marketplace
 - **Site:** officeworks.com.au, coles.com.au
 - **Page:** search pages
 - **Assertion:** no marketplace signals found
 - **Status:** ✅ Verified (officworks: no marketplace text; coles: no marketplace)
+
+### B-13 Baby Bunting — highlight mode
+- **Site:** babybunting.com.au
+- **Page:** /toys
+- **Assertion:** marketplace cards outlined, none hidden
+- **Status:** ✅ Verified (live run 2026-12-12: 16/16 highlighted)
+
+### B-14 Baby Bunting — search results
+- **Site:** babybunting.com.au
+- **Page:** /search?term=play%20mat
+- **Assertion:** every marketplace card hidden
+- **Status:** ✅ Verified (live run 2026-12-12: 29/29 hidden, 60 cards)
+
+### B-15 Baby Bunting — no warning on a first-party product page
+- **Site:** babybunting.com.au
+- **Page:** /product/hinkler-my-baby-record-book-assorted-138381
+- **Assertion:** no warning
+- **Status:** ✅ Verified (live run 2026-12-12)
+
+### B-16 Chemist Warehouse — cards whose badge was replaced by a promo
+- **Site:** chemistwarehouse.com.au
+- **Page:** /search?query=pillow
+- **Assertion:** cards with an MP- image but no Online Only text are hidden
+- **Status:** ✅ Verified (live run 2026-12-12: 8/8 hidden)
+
+### B-17 Chemist Warehouse — first-party category untouched
+- **Site:** chemistwarehouse.com.au
+- **Page:** /shop-online/200021/baby-bottles
+- **Assertion:** cards load, none hidden
+- **Status:** ✅ Verified (live run 2026-12-12: 0/20 hidden)
+
+### B-18 Chemist Warehouse — warning on a marketplace product page
+- **Site:** chemistwarehouse.com.au
+- **Page:** /buy/155441/dreamz-memory-foam-cervical-neck-pillow-blue
+- **Assertion:** warning shows next to the seller text, 0 re-insertions
+- **Status:** ✅ Verified (live run 2026-12-12)
+
+### B-19 Chemist Warehouse — no warning on a first-party product page
+- **Site:** chemistwarehouse.com.au
+- **Page:** /buy/134743/mytravelpro-memory-foam-neck-pillow
+- **Assertion:** no warning
+- **Status:** ✅ Verified (live run 2026-12-12)
+
+### B-20 Baby Bunting — warning on a repeat visit
+- **Site:** babybunting.com.au
+- **Page:** /product/* (marketplace item), cookies kept
+- **Assertion:** warning sits on the "Marketplace online only" pill, 0 re-insertions
+- **Status:** ✅ Verified (live run 2026-12-12)
 
 ---
 
@@ -598,12 +676,12 @@ Three confirmed marketplaces with no verified selectors yet.
 ## Category D — Popup UI (tests D-01 → D-08)
 
 ### D-01 — Popup renders site list with correct active/inactive states
-- **Assertion:** site-inactive class on officeworks/coles/chemistwarehouse/catch/babybunting/rebelsport/theiconic
-- **Status:** ✅ Verified (live 2026-11-07: 16 rows, 6 inactive)
+- **Assertion:** site-inactive class on officeworks/coles/rebelsport/catch
+- **Status:** ✅ Verified (live run 2026-12-12: 16 rows, 4 inactive)
 
-### D-02 — Popup shows "unverified" tag for theiconic, babybunting, chemistwarehouse, rebelsport
+### D-02 — Popup shows "unverified" tag for theiconic only
 - **Assertion:** tag-unverified class where inspected === false
-- **Status:** ✅ Verified (live 2026-11-07: only THE ICONIC — the tag is shown for active sites only, so inactive unverified sites get none)
+- **Status:** ✅ Verified (live run 2026-12-12: only THE ICONIC)
 
 ### D-03 — Popup shows "detail only" tag for myer, kogan, harveynorman
 - **Assertion:** tag-detail-only class where badge empty but detail set
@@ -618,8 +696,8 @@ Three confirmed marketplaces with no verified selectors yet.
 - **Status:** ✅ Verified (live 2026-11-07: storage updates; MARKOFF_MODE delivery covered by A-04/C-07)
 
 ### D-06 — About panel shows correct version from manifest
-- **Assertion:** chrome.runtime.getManifest().version = 1.1.2
-- **Status:** ✅ Verified (live 2026-11-07: v1.1.3)
+- **Assertion:** chrome.runtime.getManifest().version matches manifest.json
+- **Status:** ✅ Verified (live run 2026-12-12: v1.1.4)
 
 ### D-07 — Per-site toggle persists
 - **Assertion:** storage.get("site_<id>") matches toggle state
@@ -703,11 +781,11 @@ Three confirmed marketplaces with no verified selectors yet.
 
 ### F-09 — Extension reload via MARKOFF_RELOAD works
 - **Assertion:** window.postMessage({type: 'MARKOFF_RELOAD'}) → chrome.runtime.reload()
-- **Status:** ⬜ Needs dev harness run
+- **Status:** ✅ Verified (live run 2026-12-12: worker restarts, content script and popup work afterwards). An unpacked copy only comes back if Developer mode is on
 
 ### F-10 — No console errors on load across all active domains
 - **Assertion:** filter.js init() completes without uncaught exceptions
-- **Status:** ✅ Verified (live 2026-11-07: no extension-sourced exceptions on the sites that loaded)
+- **Status:** ✅ Verified (live run 2026-12-12: none on the sites that loaded). The runner ignores chrome-extension://invalid/, which is JB's own page probing for extensions
 
 ---
 
@@ -715,12 +793,14 @@ Three confirmed marketplaces with no verified selectors yet.
 
 | Category | Tests | Verified | Failing | Pending / blocked |
 |----------|-------|----------|---------|---------|
-| A — Per-retailer filtering | 68 | 60 | 1 | 7 |
-| B — New marketplaces | 12 | 8 | 0 | 4 |
+| A — Per-retailer filtering | 73 | 64 | 0 | 9 |
+| B — New marketplaces | 20 | 20 | 0 | 0 |
 | C — Filter engine | 17 | 17 | 0 | 0 |
 | D — Popup UI | 8 | 8 | 0 | 0 |
 | E — Build/packaging | 8 | 8 | 0 | 0 |
-| F — Regression/edge | 10 | 9 | 0 | 1 |
-| **Total** | **123** | **110** | **1** | **12** |
+| F — Regression/edge | 10 | 10 | 0 | 0 |
+| **Total** | **136** | **127** | **0** | **9** |
 
-Remaining 12 are pending selector research (B), blocked by Akamai/Forter in automation (Big W and Kmart PDPs, Jaycar), or not yet run (F-09). Blocked ones need a manual check in a normal browser.
+Of the 9 open tests, Big W (A-06, A-08), Kmart (A-27, A-28) and Jaycar (A-61) block automation and need a manual check. Harvey Norman (A-67, A-67b, A-69) served the runner an empty page. Woolworths (A-10) was offline.
+
+The 2026-12-12 run also skipped the Bunnings suite (site maintenance) and two Kogan checks (A-49, A-50, no suitable product sampled), so those rest on the 2026-11-07 run.

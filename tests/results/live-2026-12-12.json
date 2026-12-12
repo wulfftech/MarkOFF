@@ -1,0 +1,270 @@
+{
+  "ran": "2026-12-12T13:43:26.270Z",
+  "results": [
+    {
+      "id": "D-01",
+      "pass": true,
+      "detail": "rows=16, inactive=Officeworks, Coles, Rebel Sport, Catch"
+    },
+    {
+      "id": "D-02",
+      "pass": true,
+      "detail": "unverified tags: THE ICONIC"
+    },
+    {
+      "id": "D-03",
+      "pass": true,
+      "detail": "detail-only tags: Myer, Kogan"
+    },
+    {
+      "id": "D-08",
+      "pass": true,
+      "detail": "inactive rows have disabled inputs"
+    },
+    {
+      "id": "D-06",
+      "pass": true,
+      "detail": "about version v1.1.4, manifest 1.1.4"
+    },
+    {
+      "id": "D-04",
+      "pass": true,
+      "detail": "globalEnabled after clicks: false → true"
+    },
+    {
+      "id": "D-05",
+      "pass": true,
+      "detail": "filterMode after clicks: highlight → toggle"
+    },
+    {
+      "id": "D-07",
+      "pass": true,
+      "detail": "site_kogan after clicks: false → true"
+    },
+    {
+      "id": "C-01",
+      "pass": true,
+      "detail": "example.com styles=false badge=false"
+    },
+    {
+      "id": "A-bunnings",
+      "pass": null,
+      "detail": "blocked: Site Maintenance | Bunnings Warehouse"
+    },
+    {
+      "id": "A-kmart-list",
+      "pass": true,
+      "detail": "cards=53 badged=10 hidden=10"
+    },
+    {
+      "id": "A-65",
+      "pass": null,
+      "detail": "blocked: "
+    },
+    {
+      "id": "A-26",
+      "pass": null,
+      "detail": "all candidate pages blocked/failed"
+    },
+    {
+      "id": "A-27",
+      "pass": null,
+      "detail": "no candidate URL found on listing"
+    },
+    {
+      "id": "A-28",
+      "pass": null,
+      "detail": "blocked: "
+    },
+    {
+      "id": "A-31",
+      "pass": true,
+      "detail": "final url https://www.jbhifi.com.au/collections/headphones-speakers-audio/headphones?excludeMarketplace=true"
+    },
+    {
+      "id": "C-12a",
+      "pass": true,
+      "detail": "param injected on /collections"
+    },
+    {
+      "id": "C-13",
+      "pass": true,
+      "detail": "links patched with param: 1743"
+    },
+    {
+      "id": "A-34",
+      "pass": true,
+      "detail": "/collections native toggle found, checked=true"
+    },
+    {
+      "id": "A-jb-cards",
+      "pass": true,
+      "detail": "MP cards remaining after server filter: 0/40"
+    },
+    {
+      "id": "C-14",
+      "pass": true,
+      "detail": "form-submitted url https://www.jbhifi.com.au/collections/headphones-speakers-audio?markoff_form=1&excludeMarketplace=true"
+    },
+    {
+      "id": "C-12b",
+      "pass": true,
+      "detail": "/search page loads: https://www.jbhifi.com.au/search?query=bluetooth%20adapter"
+    },
+    {
+      "id": "A-34b",
+      "pass": true,
+      "detail": "/search toggle checked=true, MP cards left=0/36, url https://www.jbhifi.com.au/search?query=bluetooth%20adapter&excludeMarketplace=true"
+    },
+    {
+      "id": "A-34c",
+      "pass": true,
+      "detail": "back button after the toggle click lands on https://www.jbhifi.com.au/search?query=bluetooth%20adapter"
+    },
+    {
+      "id": "A-35",
+      "pass": true,
+      "detail": "/search loaded, cards=36 badged=0 hidden=0"
+    },
+    {
+      "id": "A-jb-mpcoll",
+      "pass": true,
+      "detail": "marketplace-all-products with param: cards=0 url=https://www.jbhifi.com.au/collections/marketplace-all-products?excludeMarketplace=true"
+    },
+    {
+      "id": "A-32",
+      "pass": true,
+      "detail": "/products/koolatron-retro-mini-fridge-4l-black warning=true visible=true reinserted 0x in 3s, anchor=marketplace-seller_callout_pdp \"JB Hi-Fi Marketplace: Sold and sent by Koolatron\""
+    },
+    {
+      "id": "A-32-churn",
+      "pass": true,
+      "detail": "warning re-inserted 0 times in 3s on a static page"
+    },
+    {
+      "id": "A-jb-1p",
+      "pass": true,
+      "detail": "/products/tp-link-bluetooth-5-3-nano-usb-adapter warning=false visible=false"
+    },
+    {
+      "id": "A-harveynorman",
+      "pass": null,
+      "detail": "blocked: "
+    },
+    {
+      "id": "A-68",
+      "pass": true,
+      "detail": "/c/ listing: styles=true hidden=0"
+    },
+    {
+      "id": "A-43",
+      "pass": true,
+      "detail": "/p/cudworth-apex-chronograph-watch-in-turquoise MP text present, warning=true, reinserted 0x/3s"
+    },
+    {
+      "id": "A-45",
+      "pass": true,
+      "detail": "/p/maserati-r8873621016-sucesso-blue-watch no MP text, warning=false"
+    },
+    {
+      "id": "A-68b",
+      "pass": true,
+      "detail": "/search styles=true"
+    },
+    {
+      "id": "A-52",
+      "pass": true,
+      "detail": "/au/shop/ listing: styles=true, hidden=0"
+    },
+    {
+      "id": "A-49",
+      "pass": null,
+      "detail": "no third-party PDP among sampled links"
+    },
+    {
+      "id": "A-50",
+      "pass": null,
+      "detail": "no Kogan.com-sold PDP among sampled links"
+    },
+    {
+      "id": "A-53",
+      "pass": true,
+      "detail": "/womens-clothing/ cards=67 hidden=0"
+    },
+    {
+      "id": "A-56",
+      "pass": true,
+      "detail": "/chloe-eau-de-parfum-50ml-2289512.html warning=false"
+    },
+    {
+      "id": "A-jaycar",
+      "pass": null,
+      "detail": "blocked: jaycar.com.au"
+    },
+    {
+      "id": "B-03",
+      "pass": true,
+      "detail": "/toys cards=48 badged=16 hidden=16"
+    },
+    {
+      "id": "B-13",
+      "pass": true,
+      "detail": "highlight: highlighted=16 badged=16 hidden=0"
+    },
+    {
+      "id": "B-14",
+      "pass": true,
+      "detail": "/search cards=60 badged=29 hidden=29"
+    },
+    {
+      "id": "B-02",
+      "pass": false,
+      "detail": "/product/fat-brain-toy-co-air-toobz-whirlwind-accessory-air-powered-play-kids-7026165 warning=false visible=false"
+    },
+    {
+      "id": "B-15",
+      "pass": true,
+      "detail": "/product/hinkler-my-baby-record-book-assorted-138381 warning=false visible=false"
+    },
+    {
+      "id": "B-07",
+      "pass": true,
+      "detail": "/search cards=20 badged=16 hidden=16"
+    },
+    {
+      "id": "B-16",
+      "pass": true,
+      "detail": "marketplace cards without the badge hidden: 8/8"
+    },
+    {
+      "id": "B-17",
+      "pass": true,
+      "detail": "first-party category cards=20 badged=0 hidden=0"
+    },
+    {
+      "id": "B-18",
+      "pass": true,
+      "detail": "/buy/155441/dreamz-memory-foam-cervical-neck-pillow-blue warning=true visible=true reinserted 0x in 3s, anchor= \"This item is sold and delivered by  Sello Products (Marketplace) . Sep\""
+    },
+    {
+      "id": "B-18-churn",
+      "pass": true,
+      "detail": "warning re-inserted 0 times in 3s on a static page"
+    },
+    {
+      "id": "B-19",
+      "pass": true,
+      "detail": "/buy/134743/mytravelpro-memory-foam-neck-pillow warning=false visible=false"
+    },
+    {
+      "id": "F-09",
+      "pass": true,
+      "detail": "worker closed=true, content script runs after reload=true, popup opens=true"
+    },
+    {
+      "id": "F-10",
+      "pass": false,
+      "detail": "https://www.jbhifi.com.au/collections/headphones-speakers-audio/headphones?excludeMarketplace=true :: Failed to load resource: net::ERR_FAILED :: chrome-extension://invalid/"
+    }
+  ]
+}

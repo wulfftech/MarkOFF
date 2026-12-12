@@ -112,18 +112,21 @@ const MARKOFF_SITES = [
       // this testid is on every marketplace card on both search and collection pages
       badge:  "[data-testid='marketplace-seller_callout_product-card']",
       // product detail pages use _pdp instead of _product-card
-      detail: "[data-testid='marketplace-seller_callout_pdp'], [data-testid='marketplace-seller_callout_product-card']",
+      // don't add the _product-card one here — the recently viewed rail uses it, so a first-party
+      // page would warn whenever a marketplace item was viewed earlier
+      detail: "[data-testid='marketplace-seller_callout_pdp']",
     },
     // on /collections pages, jb actually supports a url param that filters server-side
     // ?excludeMarketplace=true — much cleaner than hiding individual cards
-    // only apply this to /collections though, injecting it into /search breaks the results entirely
+    // only injected on /collections — on /search the native toggle below gets clicked instead,
+    // and jb adds the same param itself
     filterUrlParam:         "excludeMarketplace=true",
     filterUrlParamPatterns: ["/collections"],
     filterButton:           "[class*='Switch_switchContainer'] input[type='checkbox']",
     filterButtonText:       "exclude marketplace products",
     detailUrlPattern:       "^/products/",
-    listingPatterns: ["/search", "/collections", "/category"],
-    notes: "Shopify. URL param on /collections (server-side). Search/collection cards use marketplace-seller_callout_product-card; detail pages use marketplace-seller_callout_pdp (updated Nov 2026).",
+    listingPatterns: ["/search", "/collections"],
+    notes: "Shopify. URL param on /collections (server-side), native 'Exclude Marketplace products' toggle on /search (re-inspected Dec 2026). /category/* 404s. Search/collection cards use marketplace-seller_callout_product-card; detail pages use marketplace-seller_callout_pdp (updated Nov 2026).",
   },
 
   // ── Harvey Norman ─────────────────────────────────────────────────────────
@@ -142,6 +145,9 @@ const MARKOFF_SITES = [
       card:      "[data-testid='product-card']",
       // all product flags use offer-flag testid — badgeText gates it to "ONLINE ONLY" only
       // ONLINE ONLY == Customer Direct on harvey norman. not guaranteed to stay that way.
+      // the flag is a single slot: a "Clearance" promo replaces it on Customer Direct items, and
+      // "Contact us for price" cards get no flag at all. nothing else on the card tells those
+      // apart from first-party stock, so they're only caught by the product page warning
       badge:     "[data-testid='offer-flag']",
       badgeText: "online only",
       // .product-cvps-header is the heading of the Customer Direct info section on the detail page
@@ -154,8 +160,10 @@ const MARKOFF_SITES = [
     // without this, the DOM fallback would fire on detail pages because related-products
     // carousels also use the card selector, confusing listing vs detail detection
     detailUrlPattern: "\\.html",
-    listingPatterns: ["/search", "/c/", "/category"],
-    notes: "ONLINE ONLY flag = Customer Direct. Card testid lost its SKU suffix Aug 2026 — now static 'product-card'. .product-cvps-header is stable non-hashed class.",
+    // category urls have no common fragment (/computers-tablets/…, /sale/…) — the DOM fallback
+    // in isListingPage() covers those, and .html keeps product pages out of it
+    listingPatterns: ["/catalogsearch"],
+    notes: "ONLINE ONLY flag = Customer Direct, but Clearance replaces it and price-on-request cards have none (verified Dec 2026 against dropship_flag on product pages) — those slip through listings. Card testid lost its SKU suffix Aug 2026 — now static 'product-card'. .product-cvps-header is stable non-hashed class.",
   },
 
   // ── Myer ──────────────────────────────────────────────────────────────────
@@ -271,6 +279,58 @@ const MARKOFF_SITES = [
     notes: "Server-side filter via ?excludeEa=1 (Extended Assortment). No per-card badge — the 'Exclude Marketplace Products' button (ProductListFilters_filterBtn) just navigates to this param; brandButton replaces it with markoff branding while active. Marketplace brands: Monocure, Playseat, Logitech, Bluetti, Ultimate Ears, Swann.",
   },
 
+  // ── Chemist Warehouse ─────────────────────────────────────────────────────
+
+  {
+    id: "chemistwarehouse",
+    name: "Chemist Warehouse",
+    domain: "chemistwarehouse.com.au",
+    active: true,
+    inspected: true,
+    selectors: {
+      card:       "[data-cy='product-grid'] > li",
+      // "online only" means marketplace here — their help centre says so. but a promo roundel
+      // takes the same spot, so the badge alone misses about a third of marketplace cards
+      badge:      "span[class*='rounded-shape-button-input']",
+      badgeText:  "^\\s*online only\\s*$",
+      // marketplace product shots are all named MP-1-800.jpg (first-party: 2DF_800.jpg etc).
+      // src goes through the next.js image proxy, so the slash is url-encoded
+      badgeImage: "img[src*='%2FMP-']",
+      // "This item is sold and delivered by [seller] (Marketplace)" — absent on first-party pages
+      detail:     "[data-cy='availability-delivery']",
+    },
+    detailTextMatch: "sold and delivered by",
+    detailUrlPattern: "^/buy/",
+    listingPatterns: ["/shop-online/", "/search"],
+    notes: "Inspected Dec 2026. Badge + MP- image name matched the site's own marketplace_line flag on 80/80 cards. No native filter. Listing cards render client-side (Algolia).",
+  },
+
+  // ── Baby Bunting ──────────────────────────────────────────────────────────
+
+  {
+    id: "babybunting",
+    name: "Baby Bunting",
+    domain: "babybunting.com.au",
+    active: true,
+    inspected: true,
+    selectors: {
+      card:      "article[data-cnstrc-item-id]",
+      // pale blue pill — badgeText in case another label ever shares the colour
+      badge:     "[class*='paleLightBlue']",
+      badgeText: "marketplace",
+      // "Marketplace online only" pill next to "Sold by [seller]". on a first visit only the second
+      // one renders, wearing the first one's blue — so match on wording, not colour.
+      // first-party pages have neither. rounded-full keeps the related-product cards out,
+      // their pills are rounded-3xl
+      detail:    "[class*='rounded-full'][class*='inline-flex']",
+    },
+    detailTextMatch: "^\\s*(marketplace online only|sold by )",
+    detailUrlPattern: "^/product/",
+    // category urls are top-level (/toys, /prams) — the DOM fallback covers those
+    listingPatterns: ["/search"],
+    notes: "Inspected Dec 2026. Nuxt + Constructor.io, Mirakl marketplace. Native 'Sold By' filter is ?f_productSource=First+Party — not used, card hiding covers it and category paths have no common fragment to scope the param to.",
+  },
+
   // ── confirmed no marketplace ───────────────────────────────────────────────
 
   {
@@ -285,17 +345,6 @@ const MARKOFF_SITES = [
   },
 
   {
-    id: "chemistwarehouse",
-    name: "Chemist Warehouse",
-    domain: "chemistwarehouse.com.au",
-    active: false,
-    inspected: false,
-    selectors: { card: "", badge: "", detail: "" },
-    listingPatterns: [],
-    notes: "Marketplace launched Nov 2022 (Marketplacer-powered, 'All Marketplace Lines' page live). Previous Jun 2026 note claiming 'no marketplace found' was incorrect — needs re-inspection for per-card or PDP seller signal before enabling.",
-  },
-
-  {
     id: "coles",
     name: "Coles",
     domain: "coles.com.au",
@@ -307,25 +356,14 @@ const MARKOFF_SITES = [
   },
 
   {
-    id: "babybunting",
-    name: "Baby Bunting",
-    domain: "babybunting.com.au",
-    active: false,
-    inspected: false,
-    selectors: { card: "", badge: "", detail: "" },
-    listingPatterns: [],
-    notes: "Marketplace confirmed live (Mirakl-powered, /marketplace/about). PDP shows 'Sold & Shipped By' note for marketplace sellers per site docs. Per-card listing badge and exact PDP DOM selector for 'Sold & Shipped By' not yet verified — needs selector research before enabling.",
-  },
-
-  {
     id: "rebelsport",
     name: "Rebel Sport",
-    domain: "rebel.com.au",
+    domain: "rebelsport.com.au",
     active: false,
-    inspected: false,
+    inspected: true,
     selectors: { card: "", badge: "", detail: "" },
     listingPatterns: [],
-    notes: "Marketplace confirmed live (Rithum/DSCO-powered). Per-card badge and PDP seller signal not yet verified — needs selector research before enabling.",
+    notes: "Inspected Dec 2026 — no marketplace found. Some Online Only items ship from a supplier, but rebel is the seller (help centre: 'you are purchasing from rebel'). rebel.com.au, listed here before, is an unrelated company.",
   },
 
   {

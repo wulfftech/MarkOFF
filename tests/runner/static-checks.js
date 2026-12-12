@@ -113,7 +113,7 @@ check("filterUrlParamPatterns present when filterUrlParam set", () => {
   return { pass: bad.length === 0, detail: bad.length ? bad.join(", ") : "all have patterns" };
 });
 
-check("Empty selectors on URL-param-only sites (jaycar, chemistwarehouse pending)", () => {
+check("Empty selectors on URL-param-only sites (jaycar)", () => {
   const src = fs.readFileSync(path.join(ROOT, "sites.js"), "utf8");
   const arrSrc = src.match(/const MARKOFF_SITES = (\[[\s\S]*\]);/)[1];
   const sites = eval(arrSrc);
