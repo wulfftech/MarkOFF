@@ -1,0 +1,190 @@
+{
+  "ran": "2026-12-13T14:34:56.328Z",
+  "results": [
+    {
+      "id": "A-31",
+      "pass": true,
+      "detail": "final url https://www.jbhifi.com.au/collections/headphones-speakers-audio/headphones?excludeMarketplace=true"
+    },
+    {
+      "id": "C-12a",
+      "pass": true,
+      "detail": "param injected on /collections"
+    },
+    {
+      "id": "C-13",
+      "pass": true,
+      "detail": "links patched with param: 1743"
+    },
+    {
+      "id": "A-34",
+      "pass": true,
+      "detail": "/collections native toggle found, checked=true"
+    },
+    {
+      "id": "A-jb-cards",
+      "pass": true,
+      "detail": "MP cards remaining after server filter: 0/40"
+    },
+    {
+      "id": "C-14",
+      "pass": true,
+      "detail": "form-submitted url https://www.jbhifi.com.au/collections/headphones-speakers-audio?markoff_form=1&excludeMarketplace=true"
+    },
+    {
+      "id": "C-12b",
+      "pass": true,
+      "detail": "/search page loads: https://www.jbhifi.com.au/search?query=bluetooth%20adapter"
+    },
+    {
+      "id": "A-34b",
+      "pass": true,
+      "detail": "/search toggle checked=true, MP cards left=0/36, url https://www.jbhifi.com.au/search?query=bluetooth%20adapter&excludeMarketplace=true"
+    },
+    {
+      "id": "A-34c",
+      "pass": true,
+      "detail": "back button after the toggle click lands on https://www.jbhifi.com.au/search?query=bluetooth%20adapter"
+    },
+    {
+      "id": "A-35",
+      "pass": true,
+      "detail": "/search loaded, cards=36 badged=0 hidden=0"
+    },
+    {
+      "id": "A-jb-mpcoll",
+      "pass": true,
+      "detail": "marketplace-all-products with param: cards=0 url=https://www.jbhifi.com.au/collections/marketplace-all-products?excludeMarketplace=true"
+    },
+    {
+      "id": "L-jbhifi",
+      "pass": true,
+      "detail": "banner layout /products/koolatron-retro-mini-fridge-4l-black: 479x88 in 479x206, next at +12"
+    },
+    {
+      "id": "A-32",
+      "pass": true,
+      "detail": "/products/koolatron-retro-mini-fridge-4l-black warning=true visible=true reinserted 0x in 3s, anchor=zm2jk10 \"MODEL: KRT04-BAUSKU: 10008978JB Hi-Fi Marketplace: Sold and sent by Ko\""
+    },
+    {
+      "id": "A-32-churn",
+      "pass": true,
+      "detail": "warning re-inserted 0 times in 3s on a static page"
+    },
+    {
+      "id": "A-jb-1p",
+      "pass": true,
+      "detail": "/products/twelve-south-airfly-se-bluetooth-transmitter warning=false visible=false"
+    },
+    {
+      "id": "A-68",
+      "pass": true,
+      "detail": "/c/ listing: styles=true hidden=0"
+    },
+    {
+      "id": "L-myer",
+      "pass": true,
+      "detail": "banner layout /p/cudworth-apex-chronograph-watch-in-turquoise: 380x109 in 380x337, next at +12"
+    },
+    {
+      "id": "A-43",
+      "pass": true,
+      "detail": "/p/cudworth-apex-chronograph-watch-in-turquoise MP text present, warning=true, reinserted 0x/3s"
+    },
+    {
+      "id": "A-45",
+      "pass": true,
+      "detail": "/p/maserati-r8873621016-sucesso-blue-watch no MP text, warning=false"
+    },
+    {
+      "id": "A-68b",
+      "pass": true,
+      "detail": "/search styles=true"
+    },
+    {
+      "id": "B-03",
+      "pass": true,
+      "detail": "/toys cards=48 badged=18 hidden=18"
+    },
+    {
+      "id": "B-13",
+      "pass": true,
+      "detail": "highlight: highlighted=18 badged=18 hidden=0"
+    },
+    {
+      "id": "B-14",
+      "pass": true,
+      "detail": "/search cards=60 badged=29 hidden=29"
+    },
+    {
+      "id": "L-babybunting",
+      "pass": true,
+      "detail": "banner layout /product/globber-learning-trike-3in1-plus-ecologic-red-7026610: 488x88 in 488x146, next at +16"
+    },
+    {
+      "id": "B-02",
+      "pass": true,
+      "detail": "/product/globber-learning-trike-3in1-plus-ecologic-red-7026610 warning=true visible=true reinserted 0x in 3s, anchor=flex flex-row flex-wrap \"Marketplace online only  Sold by Globber Australia\""
+    },
+    {
+      "id": "B-02-churn",
+      "pass": true,
+      "detail": "warning re-inserted 0 times in 3s on a static page"
+    },
+    {
+      "id": "B-15",
+      "pass": true,
+      "detail": "/product/hinkler-my-baby-record-book-assorted-138381 warning=false visible=false"
+    },
+    {
+      "id": "B-20",
+      "pass": true,
+      "detail": "/product/globber-learning-trike-3in1-plus-ecologic-red-7026610 warning=true visible=true reinserted 0x in 3s, anchor=flex flex-row flex-wrap \"Marketplace online only  Sold by Globber Australia\""
+    },
+    {
+      "id": "B-20-churn",
+      "pass": true,
+      "detail": "warning re-inserted 0 times in 3s on a static page"
+    },
+    {
+      "id": "B-07",
+      "pass": true,
+      "detail": "/search cards=20 badged=16 hidden=16"
+    },
+    {
+      "id": "B-16",
+      "pass": true,
+      "detail": "marketplace cards without the badge hidden: 8/8"
+    },
+    {
+      "id": "B-17",
+      "pass": true,
+      "detail": "first-party category cards=20 badged=0 hidden=0"
+    },
+    {
+      "id": "L-chemistwarehouse",
+      "pass": true,
+      "detail": "banner layout /buy/155441/dreamz-memory-foam-cervical-neck-pillow-blue: 416x88 in 416x246, next at +16"
+    },
+    {
+      "id": "B-18",
+      "pass": true,
+      "detail": "/buy/155441/dreamz-memory-foam-cervical-neck-pillow-blue warning=true visible=true reinserted 0x in 3s, anchor= \"This item is sold and delivered by  Sello Products (Marketplace) . Sep\""
+    },
+    {
+      "id": "B-18-churn",
+      "pass": true,
+      "detail": "warning re-inserted 0 times in 3s on a static page"
+    },
+    {
+      "id": "B-19",
+      "pass": true,
+      "detail": "/buy/134743/mytravelpro-memory-foam-neck-pillow warning=false visible=false"
+    },
+    {
+      "id": "F-10",
+      "pass": true,
+      "detail": "no extension-sourced console errors"
+    }
+  ]
+}

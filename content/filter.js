@@ -408,11 +408,20 @@
     existing?.remove();
     const banner = document.createElement("div");
     banner.id = WARNING_ID;
-    banner.innerHTML =
-      `<strong>MarkOFF:</strong> This product is sold by a third-party marketplace seller, ` +
-      `not ${site.name} directly. Warranty, returns, and consumer law protections may differ. ` +
-      `<a href="https://www.accc.gov.au/consumers/buying-products-and-services/buying-online" ` +
-      `target="_blank" rel="noopener noreferrer">ACCC guidance ↗</a>`;
+    // built node by node — amo's validator flags innerHTML on every submission
+    const label = document.createElement("strong");
+    label.textContent = "MarkOFF:";
+    const link = document.createElement("a");
+    link.href = "https://www.accc.gov.au/consumers/buying-products-and-services/buying-online";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "ACCC guidance ↗";
+    banner.append(
+      label,
+      ` This product is sold by a third-party marketplace seller, not ${site.name} directly. ` +
+      `Warranty, returns, and consumer law protections may differ. `,
+      link,
+    );
     anchorEl.insertAdjacentElement("beforebegin", banner);
   }
 
