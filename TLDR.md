@@ -19,12 +19,11 @@ collection. Rebel Sport was checked and has no marketplace, so it is switched of
 |---|---|
 | Chrome Web Store | v1.2.0 submitted 2026-12-13, waiting for review. v1.1.4 is live |
 | Firefox Add-ons | v1.2.0 is live (2026-12-13) |
-| Tests | 137 in the spec: 130 verified, 7 open, none failing |
+| Tests | 137 in the spec: 134 verified, 3 open, none failing |
 | THE ICONIC | Doesn't filter. The site hides the seller, and no reliable signal has been found |
 | Myer, Kogan | Warning on product pages only. Their listings don't name the seller |
 
-Some of the 130 were last checked in November. Bunnings was down for maintenance and no suitable
-Kogan product turned up when the suite ran on 2026-12-12.
+The Bunnings tests were last run in November, because the site was down for maintenance on 2026-12-12.
 
 ## Work so far
 
@@ -33,8 +32,8 @@ Kogan product turned up when the suite ran on 2026-12-12.
 - v1.2.0 added Chemist Warehouse and Baby Bunting, and repaired the JB Hi-Fi and Harvey Norman
   selectors. It also fixed two faults in the product-page warning: on Kmart it was drawn over the
   product title, and on Baby Bunting it made the site's own seller labels disappear.
-- Since v1.2.0, the warning is built without `innerHTML`, which Mozilla's checker flags. This is in
-  the repo but not in the submitted version.
+- Since v1.2.0, the warning and the Jaycar button are built without `innerHTML` markup, which Mozilla's
+  checker flags. This is in the repo but not in v1.2.0.
 
 ## Endgame
 
@@ -44,15 +43,11 @@ rechecking for as long as the extension is published.
 
 ## Outstanding
 
-- [ ] Check by hand the 7 open tests, which automation can't reach: Big W (A-06, A-08), Jaycar
-      (A-61), Harvey Norman (A-67, A-67b, A-69) and Woolworths (A-10, site was offline on
-      2026-12-12). Steps are in [tests/test-spec.md](tests/test-spec.md).
-- [ ] Check Jaycar's button text (A-58) again. Its last pass was on v1.1.0.
-- [ ] Look at the warning's layout on Big W, Harvey Norman and Kogan, and on any site at phone
-      width. Neither has been seen since the layout fix.
-- [ ] Paste the long description from [dev/store-listing.md](dev/store-listing.md) into both store
-      pages. The publishing script doesn't send it.
-- [ ] Replace `innerHTML` in the Jaycar button code (`brandFilterButton` in `content/filter.js`).
+- [ ] Check Big W (A-06, A-08 and the warning's layout) and Woolworths (A-10) by hand once their
+      websites are back. Both were offline on 2026-12-13. Steps are in
+      [tests/test-spec.md](tests/test-spec.md).
+- [ ] Paste the long description from [dev/store-listing.md](dev/store-listing.md) into the Chrome
+      listing once v1.2.0 is through review. The Firefox page has it.
 
 ## How to carry on
 

@@ -10,67 +10,57 @@ Australian retailers now sell other people's stuff on their websites. MarkOFF hi
 
 ## Full description
 
+Plain text, ready to paste. For Firefox, the first note reads "Also available for Chrome and Microsoft Edge".
+
+```text
 Somewhere along the way, Big W became a marketplace. So did Bunnings. And Woolworths, Kmart, JB Hi-Fi, Harvey Norman, Myer, Kogan, and THE ICONIC. And now Jaycar, Chemist Warehouse and Baby Bunting. Nobody told you. That's not an accident.
 
 You go to buy a Weber barbecue from Bunnings and half the results are from a seller called "FitnessDirect888" shipping from a warehouse you've never heard of. The listing looks identical to everything else on the page. The returns process does not.
 
-**MarkOFF** fixes this automatically. When you browse supported Australian retail sites, it detects third-party marketplace items and either removes them from your results or marks them clearly — before you hand over your credit card.
+MarkOFF fixes this automatically. When you browse supported Australian retail sites, it detects third-party marketplace items and either removes them from your results or marks them clearly — before you hand over your credit card.
 
----
+WHAT IT DOES
 
-### What it does
+Remove mode — Uses the site's own native filter where one exists (Big W, Woolworths, JB Hi-Fi, Jaycar), or hides the cards directly. Marketplace items are gone from your results. A badge tells you how many — click it to peek if you want.
 
-**Remove mode** — Uses the site's own native filter where one exists (Big W, Woolworths, JB Hi-Fi), or hides the cards directly. Marketplace items are gone from your results. A badge tells you how many — click it to peek if you want.
+Highlight mode — Keeps everything visible but puts a purple "Marketplace seller" label on third-party items. See it all, know what you're looking at.
 
-**Highlight mode** — Keeps everything visible but puts a purple "Marketplace seller" label on third-party items. See it all, know what you're looking at.
+Detail page warnings — A banner on product pages when the seller is a third party, with a link to ACCC guidance on buying online.
 
-**Detail page warnings** — A banner on product pages when the seller is a third party, with a link to ACCC guidance on your consumer rights. They do differ. The Federal Court confirmed it (ACCC v Sony, 2020).
+SUPPORTED RETAILERS
 
----
+- Big W: Search, browse, category pages
+- Woolworths (Everyday Market): Search, browse, specials pages
+- Bunnings: Search, Marketplace page
+- Kmart: Category, collection pages + detail warnings
+- JB Hi-Fi: Collections, search + detail warnings
+- Harvey Norman (Customer Direct): Category, search pages + detail warnings
+- Myer (Myer Market): Detail page warnings
+- Kogan: Detail page warnings
+- THE ICONIC: Not filtered yet. The site doesn't show who the seller is
+- Jaycar: Search, category pages
+- Chemist Warehouse: Search, category pages + detail warnings
+- Baby Bunting: Search, category pages + detail warnings
 
-### Supported retailers
+WHY DOES THIS EXIST?
 
-| Retailer | Coverage |
-|---|---|
-| Big W | Search, browse, category pages |
-| Woolworths (Everyday Market) | Search pages |
-| Bunnings | Search, Marketplace page |
-| Kmart | Category, collection pages |
-| JB Hi-Fi | Collections, search |
-| Harvey Norman (Customer Direct) | Category, search pages |
-| Myer (Myer Market) | Search pages + detail warnings |
-| Kogan | Detail page warnings |
-| THE ICONIC | Listing pages |
-| Jaycar | Search, category pages |
-| Chemist Warehouse | Search, category pages + detail warnings |
-| Baby Bunting | Search, category pages + detail warnings |
-
----
-
-### Why does this exist?
-
-About 65% of Australian shoppers don't know these retailers operate marketplaces at all. They think they're buying from Big W. Sometimes they are. Sometimes they're buying from "HomeDecorAUS_Official" and they won't find that out until something goes wrong.
+Plenty of shoppers don't know these retailers run marketplaces at all. They think they're buying from Big W. Sometimes they are. Sometimes they're buying from "HomeDecorAUS_Official" and they won't find that out until something goes wrong.
 
 Retailers aren't required to make this obvious. They've chosen not to. MarkOFF has no backend, collects no data, and requires no account. It's just less marketplace rubbish when you're trying to buy something.
 
----
+PERMISSIONS
 
-### Permissions
+- Storage — saves your preferences (filter mode, per-site toggles) in your browser, synced through your browser account if you have sync on
+- Active tab — reads the current page to identify marketplace items
 
-- **Storage** — saves your preferences (filter mode, per-site toggles) locally
-- **Active tab** — reads the current page to identify marketplace items
+That's it. Nothing is sent to us or anyone else.
 
-That's it. Nothing is sent anywhere.
-
----
-
-### Notes
+NOTES
 
 - Works with Chrome and Microsoft Edge (Chromium)
 - Retailers update their site structure constantly. If filtering stops working, check for an extension update or report it via the link in the popup — that's basically how this gets maintained.
-- THE ICONIC hides seller identity on listing pages entirely; about 42% of their GMV is third-party. Filtering targets what's detectable.
-- Myer is migrating marketplace platforms in 2026 — selectors may need an update after that.
-- Jaycar filters marketplace via a server-side `?excludeEa=1` param (Extended Assortment) — no per-card badge needed.
+- Jaycar filters marketplace via a server-side ?excludeEa=1 param (Extended Assortment) — no per-card badge needed.
+```
 
 ---
 

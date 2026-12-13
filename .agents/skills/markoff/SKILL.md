@@ -61,7 +61,7 @@ Big W, Kmart product pages and Jaycar block automation, so check those by hand. 
 ## Workflows
 1. **Broken site**: open a listing page with marketplace items → run `dev/devtools-probe.js` → update card/badge/detail selectors in `sites.js` → set `inspected: true` after verifying → reload extension → confirm on live site. Record findings in `dev/selector-notes.md`.
 2. **New retailer**: add config object in `sites.js`, add domain to `manifest.json` matches, probe selectors, verify listing vs detail behavior.
-3. **Release**: bump `version` in `manifest.json` → `node dev/build.js` (zips land in `dist/`, which is committed) → `node dev/publish.js` (both stores; `--chrome` or `--amo` for one, `--list` for a read-only status check) → commit → push. Credentials are in gitignored files under `dev/`, see `dev/publish.config.example.json`. The long store descriptions are pasted in by hand from `dev/store-listing.md`.
+3. **Release**: bump `version` in `manifest.json` → `node dev/build.js` (zips land in `dist/`, which is committed) → `node dev/publish.js` (both stores; `--chrome` or `--amo` for one, `--list` for a read-only status check) → commit → push. Credentials are in gitignored files under `dev/`, see `dev/publish.config.example.json`. The publish script doesn't send the long store descriptions. They come from `dev/store-listing.md`.
 
 ## Pitfalls
 - Retailers rewrite frontends constantly; hashed CSS-module class names break `[class*='...']` selectors — prefer stable attributes (`data-testid`, `data-locator`) where available.
@@ -70,7 +70,7 @@ Big W, Kmart product pages and Jaycar block automation, so check those by hand. 
 - Detail-page detection: `detailUrlPattern` takes priority over listing patterns — otherwise related-product carousels fool the DOM fallback (.html URLs at Harvey Norman/THE ICONIC).
 - The warning banner goes above the nearest ancestor that isn't in a horizontal row (`stackedAnchor`), so it gets a full-width line. Check the layout by eye on a new site, not only that the banner exists.
 - Server-rendered Vue sites: a banner added before Vue attaches makes it discard the surrounding markup. Compare a first visit with and without the extension, and set `hydratingSelector` if page content goes missing.
-- Myer is migrating marketplace platforms in 2026 — its selectors will likely need rework.
+- Myer finished moving marketplace platforms (Mirakl) in November 2026. Its listings still don't name the seller.
 - CRLF line endings in `sites.js`/`filter.js` (Windows-authored) — keep consistent when editing.
 - After updating selectors set `inspected: true`, or the popup flags the site as unverified.
 

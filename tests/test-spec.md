@@ -51,7 +51,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** bigw.com.au
 - **Page:** /product/*/p/* (first-party item)
 - **Assertion:** no `#markoff-detail-warning` banner
-- **Status:** ⚠️ Blocked — Akamai "Access Denied" in automation (2026-11-07) and in a normal Edge window (2026-12-12). Manual check needed
+- **Status:** ⚠️ Not testable 2026-12-13 — Big W's website is offline (its own outage page, cyber attack). Before that, Akamai blocked automation. Manual check needed
 
 ### A-07 Big W — `/marketplace` redirects to `/collection/marketplace`
 - **Site:** bigw.com.au
@@ -63,7 +63,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** bigw.com.au
 - **Page:** /product/* (non-marketplace PDP)
 - **Assertion:** filter.js runs without exception; badge count = 0
-- **Status:** ⚠️ Blocked — same Akamai block as A-06 (2026-12-12). Manual check needed
+- **Status:** ⚠️ Not testable 2026-12-13 — same outage as A-06
 
 ---
 
@@ -79,7 +79,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Page:** /shop/search/products?searchTerm=headphones
 - **Selector:** `.seller-name` inside `wc-product-tile.shadowRoot`
 - **Assertion:** shadow seller text present on 3P cards; absent on 1P cards
-- **Status:** ⚠️ Not testable 2026-12-12 — Woolworths' website is offline (its own outage page, HTTP 503). Last run 2026-11-07 was inconclusive: the native chip had already removed the 3P tiles. Re-test with the chip off
+- **Status:** ⚠️ Not testable 2026-12-13 — Woolworths' website has been offline since at least 2026-12-12 (its own outage page, cyber attack). Last run 2026-11-07 was inconclusive: the native chip had already removed the 3P tiles. Re-test with the chip off
 
 ### A-11 Woolworths — shadowOwnSeller scopes to "woolworths" only
 - **Site:** woolworths.com.au
@@ -340,13 +340,13 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** kogan.com
 - **Page:** /au/buy/yellowprice-usb-c-car-charger...-302002018/
 - **Assertion:** "Sold by Yellow Price" found; warning shown for 3P item
-- **Status:** ✅ Verified (live 2026-11-07; banner stable after the C-16 fix)
+- **Status:** ✅ Verified (manual, Edge 2026-12-13: "Sold by AHA SUPERSTORE", warning shown above it). Product pages come up blank in automation
 
 ### A-50 Kogan — detailOwnSeller "kogan\\.com" suppresses 1P warning
 - **Site:** kogan.com
 - **Page:** /au/buy/* (kogan.com first-party item)
 - **Assertion:** "Sold by Kogan.com" → no warning
-- **Status:** ✅ Verified (live run 2026-11-07, `live-extension-tests.js`: /au/buy/grand-theft-auto-vi-ps5-playstation/ "Sold by Kogan.com", no warning)
+- **Status:** ✅ Verified (manual, Edge 2026-12-13: "Sold by Kogan.com", no warning)
 
 ### A-51 Kogan — visible anchor preferred (mobile+desktop duplicate "Sold by")
 - **Site:** kogan.com
@@ -398,7 +398,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** jaycar.com.au
 - **Page:** /3d-printers-supplies/c/10
 - **Assertion:** button shows "Marketplace Items Hidden" when param active
-- **Status:** ✅ Verified in a normal Edge window 2026-12-12: /c/10 redirected to ?excludeEa=1 and the button read "Marketplace Items Hidden". Ran on v1.1.0, re-check on current code. Automation is blocked by Forter
+- **Status:** ✅ Verified (manual, Edge 2026-12-13, current code: /c/10 gets ?excludeEa=1 and the button reads "Marketplace Items Hidden"). Automation is blocked by Forter
 
 ### A-59 Jaycar — no per-card badge (card="" empty)
 - **Site:** jaycar.com.au
@@ -416,7 +416,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** jaycar.com.au
 - **Page:** /search with ?excludeEa=1
 - **Assertion:** switching to highlight mode removes param (history.replaceState)
-- **Status:** ⚠️ Blocked — Forter in automation (2026-12-12). Needs the popup's highlight mode, so manual check only
+- **Status:** ✅ Verified 2026-12-13 against a stand-in page served at jaycar.com.au/search, with the real extension: switching to highlight removes the param and puts the site's own button contents back, switching to Remove adds both again. Not repeated on the live site, where Forter blocks automation
 
 ---
 
@@ -454,13 +454,13 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** harveynorman.com.au
 - **Page:** /car-travel-pet-supplies/travel
 - **Assertion:** every ONLINE ONLY card hidden, with no category fragment in listingPatterns
-- **Status:** ⚠️ Not run — Harvey Norman served an empty page to the runner (2026-12-12). Selectors checked by hand on the live page only
+- **Status:** ✅ Verified (manual, Edge 2026-12-13: 40 cards, 28 ONLINE ONLY, the same 28 hidden). Empty page in automation
 
 ### A-67b Harvey Norman — `/catalogsearch` in listingPatterns
 - **Site:** harveynorman.com.au
 - **Page:** /catalogsearch/result/?q=drone
 - **Assertion:** every ONLINE ONLY card hidden
-- **Status:** ⚠️ Not run — same empty page as A-67. /search, /c/ and /category were dropped because the site doesn't use them
+- **Status:** ✅ Verified (manual, Edge 2026-12-13: 40 cards, 10 ONLINE ONLY, the same 10 hidden)
 
 ### A-68 Myer — `/search` and `/c/` in listingPatterns
 - **Site:** myer.com.au
@@ -472,7 +472,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** harveynorman.com.au
 - **Page:** /plum-play-water-park-shower-tower-with-slide-and-sprinklers-for-kids-blue.html
 - **Assertion:** product page warning shows (its listing card reads "Clearance", so listings miss it)
-- **Status:** ⚠️ Not run — same empty page as A-67
+- **Status:** ✅ Verified (manual, Edge 2026-12-13: flag reads "Clearance", warning shown above "Harvey Norman Customer Direct")
 
 ### A-70 JB Hi-Fi — marketplace item in the recently viewed rail doesn't trigger a warning
 - **Site:** jbhifi.com.au
@@ -789,7 +789,7 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 
 ### F-11 — Warning banner gets its own full-width line
 - **Assertion:** banner isn't squashed into a horizontal row and doesn't overlap the content below it (runner records `L-<site>`)
-- **Status:** ✅ Verified 2026-12-12 at desktop width: JB Hi-Fi, Myer, Baby Bunting, Chemist Warehouse (live run), Kmart (manual, Edge). Not seen on Big W, Harvey Norman or Kogan, where no page with a warning could be loaded. On Kmart it had been a 200px column over the product title
+- **Status:** ✅ Verified. Desktop: JB Hi-Fi, Myer, Baby Bunting, Chemist Warehouse (live run 2026-12-12), Kmart, Harvey Norman, Kogan (manual, Edge). Phone width (390px): JB Hi-Fi, Myer, Baby Bunting, Chemist Warehouse (2026-12-13). Big W not seen, its site is offline. On Kmart it had been a 200px column over the product title
 
 ---
 
@@ -797,14 +797,14 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 
 | Category | Tests | Verified | Failing | Pending / blocked |
 |----------|-------|----------|---------|---------|
-| A — Per-retailer filtering | 73 | 66 | 0 | 7 |
+| A — Per-retailer filtering | 73 | 70 | 0 | 3 |
 | B — New marketplaces | 20 | 20 | 0 | 0 |
 | C — Filter engine | 17 | 17 | 0 | 0 |
 | D — Popup UI | 8 | 8 | 0 | 0 |
 | E — Build/packaging | 8 | 8 | 0 | 0 |
 | F — Regression/edge | 11 | 11 | 0 | 0 |
-| **Total** | **137** | **130** | **0** | **7** |
+| **Total** | **137** | **134** | **0** | **3** |
 
-Of the 7 open tests, Big W (A-06, A-08) and Jaycar (A-61) block automation and need a manual check. Harvey Norman (A-67, A-67b, A-69) served the runner an empty page. Woolworths (A-10) was offline.
+The 3 open tests are Big W (A-06, A-08) and Woolworths (A-10). Both sites were offline on 2026-12-13.
 
-The 2026-12-12 run also skipped the Bunnings suite (site maintenance) and two Kogan checks (A-49, A-50, no suitable product sampled), so those rest on the 2026-11-07 run.
+The 2026-12-12 run also skipped the Bunnings suite (site maintenance), so those tests rest on the 2026-11-07 run.
