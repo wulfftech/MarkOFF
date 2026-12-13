@@ -15,7 +15,7 @@ Signals per retailer (from `sites.js`, README, `dev/selector-notes.md`). Status 
 | THE ICONIC | None (`inspected: false`) | - | - | Old Citrus ad signal removed Aug 2026; no client-side seller signal exposed |
 | Jaycar | Server-side URL param only (`card: ""`) | `?excludeEa=1`; `brandButton: "[class*='ProductListFilters_filterBtn']"` | - | Extended Assortment marketplace |
 | Chemist Warehouse | Card: `[data-cy='product-grid'] > li`; badge `span[class*='rounded-shape-button-input']` (`badgeText`: online only) or `badgeImage: "img[src*='%2FMP-']"` | - | `[data-cy='availability-delivery']` (`detailTextMatch: "sold and delivered by"`) | A promo roundel can replace the badge, the image name still matches |
-| Baby Bunting | Card: `article[data-cnstrc-item-id]`; badge `[class*='paleLightBlue']` (`badgeText: "marketplace"`) | `?f_productSource=First+Party` exists, not used | `[class*='rounded-full'][class*='inline-flex']` (`detailTextMatch`: "marketplace online only" or "sold by") | Categories are top-level paths, covered by the DOM fallback |
+| Baby Bunting | Card: `article[data-cnstrc-item-id]`; badge `[class*='paleLightBlue']` (`badgeText: "marketplace"`) | `?f_productSource=First+Party` exists, not used | `[class*='rounded-full'][class*='inline-flex']` (`detailTextMatch`: "marketplace online only" or "sold by") | Categories are top-level paths, covered by the DOM fallback. `hydratingSelector` holds the warning until Vue attaches, otherwise Vue drops the seller pills |
 
 ## Config keys in sites.js entries
 - `id`, `name`, `domain`, `active`, `inspected`

@@ -58,6 +58,8 @@ No test suite, no package.json, no linter — verification is manual against liv
 - Woolworths renders product tiles inside **shadow roots** — normal querySelector can't see `.seller-name`; handled via `shadowBadge` config key.
 - SPA navigation: filter relies on pathname+search change detection; URL-only changes trigger re-runs, but new DOM may arrive after the check (MutationObserver-dependent).
 - Detail-page detection: `detailUrlPattern` takes priority over listing patterns — otherwise related-product carousels fool the DOM fallback (.html URLs at Harvey Norman/THE ICONIC).
+- The warning banner goes above the nearest ancestor that isn't in a horizontal row (`stackedAnchor`), so it gets a full-width line. Check the layout by eye on a new site, not only that the banner exists.
+- Server-rendered Vue sites: a banner added before Vue attaches makes it discard the surrounding markup. Compare a first visit with and without the extension, and set `hydratingSelector` if page content goes missing.
 - Myer is migrating marketplace platforms in 2026 — its selectors will likely need rework.
 - CRLF line endings in `sites.js`/`filter.js` (Windows-authored) — keep consistent when editing.
 - After updating selectors set `inspected: true`, or the popup flags the site as unverified.

@@ -187,13 +187,13 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** kmart.com.au
 - **Page:** /product/* (1P item with marketplace item in related-products rail)
 - **Assertion:** no false-positive warning from carousel badge
-- **Status:** ⚠️ Partly checked 2026-12-12 in a normal Edge window: /product/travel-mirror-43013210/ has 8 Marketplace badges outside the seller block and "Kmart" inside it, and no warning showed. Doesn't count as a pass, because that browser's MarkOFF copy also showed no warning on a marketplace page (A-28). Blocked in automation
+- **Status:** ✅ Verified (manual, Edge 2026-12-12: /product/travel-mirror-43013210/ has 8 Marketplace badges in the rail, "Kmart" in the seller block, no warning). Blocked in automation
 
 ### A-28 Kmart — visible anchor preferred (offsetParent check)
 - **Site:** kmart.com.au
 - **Page:** /product/* (marketplace PDP with mobile+desktop badge duplicates)
 - **Assertion:** warning attaches to visible `.show-on-mobile` / `.hide-on-mobile` block
-- **Status:** ⚠️ Open 2026-12-12 — no warning on /product/rockit-automatic-rechargeable-rocker-for-pramstroller-110172649/ in Edge, though the selector matches the visible seller block. The installed MarkOFF version wasn't confirmed (v1.1.0 had the F-01 stub, which would explain it). Re-test on current code. Blocked in automation
+- **Status:** ✅ Verified (manual, Edge 2026-12-12, desktop width: /product/rockit-automatic-rechargeable-rocker-for-pramstroller-110172649/, warning in the visible `.hide-on-mobile` block, full width above the seller row). Blocked in automation
 
 ---
 
@@ -398,7 +398,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 - **Site:** jaycar.com.au
 - **Page:** /3d-printers-supplies/c/10
 - **Assertion:** button shows "Marketplace Items Hidden" when param active
-- **Status:** ✅ Verified in a normal Edge window 2026-12-12: /c/10 redirected to ?excludeEa=1 and the button read "Marketplace Items Hidden". Ran on the installed copy, version not confirmed. Automation is blocked by Forter
+- **Status:** ✅ Verified in a normal Edge window 2026-12-12: /c/10 redirected to ?excludeEa=1 and the button read "Marketplace Items Hidden". Ran on v1.1.0, re-check on current code. Automation is blocked by Forter
 
 ### A-59 Jaycar — no per-card badge (card="" empty)
 - **Site:** jaycar.com.au
@@ -495,8 +495,8 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 ### B-02 Baby Bunting — warning shows on a marketplace product page, first visit
 - **Site:** babybunting.com.au
 - **Page:** /product/* (marketplace item), cookies cleared
-- **Assertion:** warning sits on the "Sold by [seller]" pill, the only seller pill on a first visit
-- **Status:** ✅ Verified (live run 2026-12-12, fixed after failing in the first run that day: the selector went by colour)
+- **Assertion:** warning sits above the seller pills, and both pills are still there
+- **Status:** ✅ Verified (live run 2026-12-12). Failed on and off before that: the banner went in before Vue attached, and Vue dropped the pills
 
 ### B-03 Baby Bunting — marketplace cards hidden on a category page
 - **Site:** babybunting.com.au
@@ -595,7 +595,7 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 ### B-20 Baby Bunting — warning on a repeat visit
 - **Site:** babybunting.com.au
 - **Page:** /product/* (marketplace item), cookies kept
-- **Assertion:** warning sits on the "Marketplace online only" pill, 0 re-insertions
+- **Assertion:** warning sits above the seller pills, 0 re-insertions
 - **Status:** ✅ Verified (live run 2026-12-12)
 
 ---
@@ -745,7 +745,7 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 
 ---
 
-## Category F — Regression / edge cases (tests F-01 → F-10)
+## Category F — Regression / edge cases (tests F-01 → F-11)
 
 ### F-01 — Detail-page warning block restored (was `// ...existing code...` stub)
 - **Assertion:** filter.js contains real showDetailWarning logic, not stub comment
@@ -787,20 +787,24 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Assertion:** filter.js init() completes without uncaught exceptions
 - **Status:** ✅ Verified (live run 2026-12-12: none on the sites that loaded). The runner ignores chrome-extension://invalid/, which is JB's own page probing for extensions
 
+### F-11 — Warning banner gets its own full-width line
+- **Assertion:** banner isn't squashed into a horizontal row and doesn't overlap the content below it (runner records `L-<site>`)
+- **Status:** ✅ Verified 2026-12-12 at desktop width: JB Hi-Fi, Myer, Baby Bunting, Chemist Warehouse (live run), Kmart (manual, Edge). Not seen on Big W, Harvey Norman or Kogan, where no page with a warning could be loaded. On Kmart it had been a 200px column over the product title
+
 ---
 
 ## Summary
 
 | Category | Tests | Verified | Failing | Pending / blocked |
 |----------|-------|----------|---------|---------|
-| A — Per-retailer filtering | 73 | 64 | 0 | 9 |
+| A — Per-retailer filtering | 73 | 66 | 0 | 7 |
 | B — New marketplaces | 20 | 20 | 0 | 0 |
 | C — Filter engine | 17 | 17 | 0 | 0 |
 | D — Popup UI | 8 | 8 | 0 | 0 |
 | E — Build/packaging | 8 | 8 | 0 | 0 |
-| F — Regression/edge | 10 | 10 | 0 | 0 |
-| **Total** | **136** | **127** | **0** | **9** |
+| F — Regression/edge | 11 | 11 | 0 | 0 |
+| **Total** | **137** | **130** | **0** | **7** |
 
-Of the 9 open tests, Big W (A-06, A-08), Kmart (A-27, A-28) and Jaycar (A-61) block automation and need a manual check. Harvey Norman (A-67, A-67b, A-69) served the runner an empty page. Woolworths (A-10) was offline.
+Of the 7 open tests, Big W (A-06, A-08) and Jaycar (A-61) block automation and need a manual check. Harvey Norman (A-67, A-67b, A-69) served the runner an empty page. Woolworths (A-10) was offline.
 
 The 2026-12-12 run also skipped the Bunnings suite (site maintenance) and two Kogan checks (A-49, A-50, no suitable product sampled), so those rest on the 2026-11-07 run.

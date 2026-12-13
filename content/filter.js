@@ -137,7 +137,8 @@
       const anchor = candidates.find(el => el.offsetParent !== null) || candidates[0];
       if (anchor && !isOwnSeller(anchor)) warningAnchor = anchor;
     }
-    warningAnchor ? showDetailWarning(warningAnchor) : removeDetailWarning();
+    if (!warningAnchor) removeDetailWarning();
+    else if (pageReady()) showDetailWarning(warningAnchor);
 
     // brand the native filter button when markoff's param is doing the filtering
     brandFilterButton();
@@ -365,10 +366,41 @@
     }
   }
 
+  // vue throws away server-rendered markup that doesn't match what it expects, so a banner added
+  // before it attaches takes the seller info down with it (baby bunting, first visit).
+  // hydratingSelector matches something that only exists until then — its removal wakes the
+  // mutationobserver, which reruns applyFilter. the cap covers the site changing that markup
+  const HYDRATION_CAP_MS = 15000;
+  const startedAt = Date.now();
+  let capTimer = null;
+
+  function pageReady() {
+    if (!site.hydratingSelector || !document.querySelector(site.hydratingSelector)) return true;
+    const left = startedAt + HYDRATION_CAP_MS - Date.now();
+    if (left <= 0) return true;
+    capTimer ??= setTimeout(applyFilter, left);
+    return false;
+  }
+
+  // the seller pill often sits in a horizontal row (kmart: three nested flex rows, 28px tall) —
+  // a banner inserted there becomes a squashed column that overlaps the product title.
+  // climb until the parent stacks its children, so the banner gets a full-width line of its own
+  function stackedAnchor(el) {
+    while (el.parentElement && el.parentElement !== document.body) {
+      const { display, flexDirection } = getComputedStyle(el.parentElement);
+      const isRow = display.startsWith("inline") ||
+        (display.endsWith("flex") && flexDirection.startsWith("row"));
+      if (!isRow) break;
+      el = el.parentElement;
+    }
+    return el;
+  }
+
   // ── 8. detail page warning banner ─────────────────────────────────────────
   // inserted before the matching element (seller info, returns section, etc.)
   // only appears when listing-page filtering isn't available for this site
   function showDetailWarning(anchorEl) {
+    anchorEl = stackedAnchor(anchorEl);
     // leave a banner that's already in the right place alone — re-inserting it
     // is an added node, which wakes the mutationobserver, which reruns applyFilter
     const existing = document.getElementById(WARNING_ID);

@@ -288,9 +288,10 @@ Status key:  ✅ Verified   ⏳ Needs inspection   ⚠ Partial
 - Nuxt frontend, Constructor.io search, Mirakl marketplace.
 - Product pages show a "Marketplace online only" pill next to "Sold by [seller]". Their help page says
   "Sold & Shipped By", which isn't the wording on the page.
-- On a first visit (no cookies) the Marketplace pill is missing and the "Sold by" pill gets its pale blue
-  class. Matching on colour missed every first visit, so the detail selector goes by wording.
-  First-party pages have neither pill.
+- First-party pages have neither pill.
+- First visit (no cookies): Vue attaches to the server-rendered page about 0.3s after load, longer on slow
+  machines. A banner added before that made Vue throw the seller pills away. `hydratingSelector: "#__nuxt > span"`
+  matches only the server-rendered page, so the warning waits until it's gone (15s cap).
 - `rounded-full` on the detail selector keeps related-product cards out. Their pills are `rounded-3xl`.
 - There is a native "Sold By" filter, `?f_productSource=First+Party`. Not used: category paths have no
   common fragment to limit it to, and hiding cards already covers them.

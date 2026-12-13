@@ -1,0 +1,55 @@
+{
+  "ran": "2026-12-12T15:19:03.490Z",
+  "results": [
+    {
+      "id": "B-03",
+      "pass": true,
+      "detail": "/toys cards=48 badged=16 hidden=16"
+    },
+    {
+      "id": "B-13",
+      "pass": true,
+      "detail": "highlight: highlighted=16 badged=16 hidden=0"
+    },
+    {
+      "id": "B-14",
+      "pass": true,
+      "detail": "/search cards=60 badged=29 hidden=29"
+    },
+    {
+      "id": "L-babybunting",
+      "pass": true,
+      "detail": "banner layout /product/fat-brain-toy-co-air-toobz-whirlwind-accessory-air-powered-play-kids-7026165: 488x88 in 488x146, next at +16"
+    },
+    {
+      "id": "B-02",
+      "pass": true,
+      "detail": "/product/fat-brain-toy-co-air-toobz-whirlwind-accessory-air-powered-play-kids-7026165 warning=true visible=true reinserted 0x in 3s, anchor=flex flex-row flex-wrap \"Marketplace online only  Sold by KG Superstore\""
+    },
+    {
+      "id": "B-02-churn",
+      "pass": true,
+      "detail": "warning re-inserted 0 times in 3s on a static page"
+    },
+    {
+      "id": "B-15",
+      "pass": true,
+      "detail": "/product/hinkler-my-baby-record-book-assorted-138381 warning=false visible=false"
+    },
+    {
+      "id": "B-20",
+      "pass": true,
+      "detail": "/product/fat-brain-toy-co-air-toobz-whirlwind-accessory-air-powered-play-kids-7026165 warning=true visible=true reinserted 0x in 3s, anchor=flex flex-row flex-wrap \"Marketplace online only  Sold by KG Superstore\""
+    },
+    {
+      "id": "B-20-churn",
+      "pass": true,
+      "detail": "warning re-inserted 0 times in 3s on a static page"
+    },
+    {
+      "id": "F-10",
+      "pass": true,
+      "detail": "no extension-sourced console errors"
+    }
+  ]
+}

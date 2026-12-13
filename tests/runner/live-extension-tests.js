@@ -32,7 +32,22 @@ function rec(id, pass, detail) {
 }
 
 // ── page probes (run in the page's main world, so DOM-only) ────────────────
+// every page that shows the warning also gets its layout checked (L-<site>, one per page)
+// set SHOTS=<dir> to save a picture of each
+const laidOut = new Set();
 async function snapshot(page, s) {
+  const sn = await probe(page, s);
+  if (sn.warningLayout && !laidOut.has(sn.url)) {
+    laidOut.add(sn.url);
+    rec(`L-${s.id}`, sn.warningLayout.ok, `banner layout ${sn.path}: ${sn.warningLayout.text}`);
+    if (process.env.SHOTS) {
+      await page.evaluate(() => document.getElementById("markoff-detail-warning")?.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: path.join(process.env.SHOTS, `${s.id}-${laidOut.size}.png`) });
+    }
+  }
+  return sn;
+}
+async function probe(page, s) {
   return page.evaluate((cfg) => {
     const q = (sel) => { if (!sel) return []; try { return Array.from(document.querySelectorAll(sel)); } catch { return []; } };
     const cards = q(cfg.selectors.card);
@@ -56,6 +71,14 @@ async function snapshot(page, s) {
       badgeText: b ? b.textContent : null,
       warning: !!w,
       warningVisible: !!(w && w.offsetParent !== null),
+      // squashed into a row, or drawn over the content that follows it
+      warningLayout: !w || w.offsetParent === null ? null : (() => {
+        const r = w.getBoundingClientRect();
+        const n = w.nextElementSibling?.getBoundingClientRect();
+        const p = w.parentElement.getBoundingClientRect();
+        const ok = r.width >= 240 && r.width >= p.width * 0.6 && r.bottom <= p.bottom + 1 && (!n || !n.height || n.top >= r.bottom - 1);
+        return { ok, text: `${Math.round(r.width)}x${Math.round(r.height)} in ${Math.round(p.width)}x${Math.round(p.height)}, next at +${n ? Math.round(n.top - r.bottom) : "-"}` };
+      })(),
       // what the banner is attached to — tells a real hit from one in a related-products rail
       warningAnchor: w?.nextElementSibling ? `${w.nextElementSibling.dataset.testid || w.nextElementSibling.className} "${w.nextElementSibling.textContent.trim().slice(0, 70)}"` : null,
       styles: !!document.getElementById("markoff-styles"),

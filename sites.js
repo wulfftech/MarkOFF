@@ -318,13 +318,13 @@ const MARKOFF_SITES = [
       // pale blue pill — badgeText in case another label ever shares the colour
       badge:     "[class*='paleLightBlue']",
       badgeText: "marketplace",
-      // "Marketplace online only" pill next to "Sold by [seller]". on a first visit only the second
-      // one renders, wearing the first one's blue — so match on wording, not colour.
-      // first-party pages have neither. rounded-full keeps the related-product cards out,
-      // their pills are rounded-3xl
+      // "Marketplace online only" pill next to "Sold by [seller]" — first-party pages
+      // have neither. rounded-full keeps the related-product cards out, their pills are rounded-3xl
       detail:    "[class*='rounded-full'][class*='inline-flex']",
     },
     detailTextMatch: "^\\s*(marketplace online only|sold by )",
+    // in the server-rendered page only, gone once vue attaches — the warning waits for that
+    hydratingSelector: "#__nuxt > span",
     detailUrlPattern: "^/product/",
     // category urls are top-level (/toys, /prams) — the DOM fallback covers those
     listingPatterns: ["/search"],
