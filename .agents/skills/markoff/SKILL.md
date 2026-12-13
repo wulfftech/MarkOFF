@@ -18,6 +18,7 @@ MarkOFF is a dependency-free Chrome/Edge/Firefox MV3 extension that hides or hig
 - `content/filter.js` — injected on all matched domains at `document_idle`; reads `MARKOFF_SITES`, applies Remove/Highlight mode, handles SPA re-runs and detail-page warnings.
 - `popup/` — UI for global/per-site enable + toggle/highlight mode (`chrome.storage.sync`).
 - `background.js` — MV3 service worker: install defaults + programmatic self-reload message handler.
+- `dev/publish.js` — uploads the zips to the Chrome Web Store and AMO.
 - `dev/build.js` — zero-dependency Node zip packer writing to `dist/`.
 
 ## Commands
@@ -35,13 +36,22 @@ chrome.runtime.sendMessage({ type: "MARKOFF_RELOAD" })
 # Discover new selectors: paste dev/devtools-probe.js into a retailer's console
 # on a search/browse page containing marketplace items
 ```
-No test suite, no package.json, no linter — verification is manual against live sites.
+Tests (no package.json, no linter):
+```bash
+# Offline checks of sites.js, manifest.json and the built zips
+node tests/runner/static-checks.js
+
+# Live sites, in Chromium with the extension loaded. Needs playwright-core on NODE_PATH and CHROMIUM=<path to chrome.exe>
+# Suite names are optional (default: all). SHOTS=<dir> saves a picture of each warning banner
+node tests/runner/live-extension-tests.js kmart jbhifi
+```
+Big W, Kmart product pages and Jaycar block automation, so check those by hand. `tests/test-spec.md` lists every test and its status.
 
 ## Key Files
 | Path | Role |
 |---|---|
 | `sites.js` | All retailer configs — fix selectors here |
-| `content/filter.js` | The actual filtering engine (~530 lines) |
+| `content/filter.js` | The actual filtering engine (~700 lines) |
 | `manifest.json` | MV3 manifest; domain match list must be updated for new sites |
 | `dev/devtools-probe.js` | Console script for finding new selectors |
 | `dev/selector-notes.md` | Per-site inspection history with verified dates/test URLs |
@@ -51,7 +61,7 @@ No test suite, no package.json, no linter — verification is manual against liv
 ## Workflows
 1. **Broken site**: open a listing page with marketplace items → run `dev/devtools-probe.js` → update card/badge/detail selectors in `sites.js` → set `inspected: true` after verifying → reload extension → confirm on live site. Record findings in `dev/selector-notes.md`.
 2. **New retailer**: add config object in `sites.js`, add domain to `manifest.json` matches, probe selectors, verify listing vs detail behavior.
-3. **Release**: bump `version` in `manifest.json`, run `node dev/build.js`, zips land in `dist/`.
+3. **Release**: bump `version` in `manifest.json` → `node dev/build.js` (zips land in `dist/`, which is committed) → `node dev/publish.js` (both stores; `--chrome` or `--amo` for one, `--list` for a read-only status check) → commit → push. Credentials are in gitignored files under `dev/`, see `dev/publish.config.example.json`. The long store descriptions are pasted in by hand from `dev/store-listing.md`.
 
 ## Pitfalls
 - Retailers rewrite frontends constantly; hashed CSS-module class names break `[class*='...']` selectors — prefer stable attributes (`data-testid`, `data-locator`) where available.

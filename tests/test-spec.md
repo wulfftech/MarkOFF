@@ -1,7 +1,7 @@
 # MarkOFF — Deep Test Specification
 
 ## Scope
-Every test below maps to a real, live scenario verified (or pending verification) against production retailer sites. Tests are written to be executable — see `tests/runner/markoff-test-runner.js` for the browser-based harness.
+Every test below maps to a real, live scenario verified (or pending verification) against production retailer sites. Tests are written to be executable — see `tests/runner/live-extension-tests.js` for the browser-based harness.
 
 Status key: `✅` verified live | `❌` fails live | `⚠️` needs re-verification / blocked by bot protection | `⬜` pending (new marketplace, selector research)
 
