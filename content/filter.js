@@ -233,6 +233,31 @@
   // matches are narrowed by /marketplace/i because jaycar renders the
   // "in-stock at store" button with the same css-module class.
   const BRAND_ATTR = "data-markoff-branded";
+  const originalNodes = new WeakMap(); // button → the site's own contents, put back on restore
+
+  function buildBrandLabel() {
+    const svgEl = (tag, attrs) => {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+      return el;
+    };
+    const icon = svgEl("svg", {
+      width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "#6b21a8",
+      "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round",
+    });
+    icon.append(
+      svgEl("path", { d: "M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.83z" }),
+      svgEl("line", { x1: 7, y1: 7, x2: 7.01, y2: 7 }),
+      svgEl("line", { x1: 3, y1: 21, x2: 21, y2: 3 }),
+    );
+    const text = document.createElement("span");
+    text.style.color = "#6b21a8";
+    text.textContent = site.brandButtonText || "Marketplace Items Hidden";
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:flex;gap:8px;align-items:center;pointer-events:none;";
+    wrap.append(icon, text);
+    return wrap;
+  }
 
   function brandFilterButton() {
     if (!site.brandButton) return;
@@ -243,23 +268,14 @@
     btns.forEach((btn) => {
       if (eligible) {
         if (btn.hasAttribute(BRAND_ATTR)) return;
-        if (!btn.dataset.markoffOriginal) btn.dataset.markoffOriginal = btn.innerHTML;
+        originalNodes.set(btn, Array.from(btn.childNodes));
         btn.setAttribute(BRAND_ATTR, "");
-        btn.innerHTML =
-          `<div style="display:flex;gap:8px;align-items:center;pointer-events:none;">` +
-          `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" ` +
-          `stroke="#6b21a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">` +
-          `<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.83z"></path>` +
-          `<line x1="7" y1="7" x2="7.01" y2="7"></line>` +
-          `<line x1="3" y1="21" x2="21" y2="3"></line>` +
-          `</svg>` +
-          `<span style="color:#6b21a8;">${site.brandButtonText || "Marketplace Items Hidden"}</span>` +
-          `</div>`;
+        btn.replaceChildren(buildBrandLabel());
         // clicking it would just strip the param, which markoff re-adds — pointless
         btn.style.pointerEvents = "none";
       } else if (btn.hasAttribute(BRAND_ATTR)) {
-        btn.innerHTML = btn.dataset.markoffOriginal;
-        delete btn.dataset.markoffOriginal;
+        btn.replaceChildren(...(originalNodes.get(btn) || []));
+        originalNodes.delete(btn);
         btn.removeAttribute(BRAND_ATTR);
         btn.style.pointerEvents = "";
       }
