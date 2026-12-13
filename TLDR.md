@@ -18,7 +18,7 @@ collection. Rebel Sport was checked and has no marketplace, so it is switched of
 | Area | State |
 |---|---|
 | Chrome Web Store | v1.2.0 submitted 2026-12-13, waiting for review. v1.1.4 is live |
-| Firefox Add-ons | v1.2.0 submitted 2026-12-13, waiting for review. v1.1.4 is live |
+| Firefox Add-ons | v1.2.0 is live (2026-12-13) |
 | Tests | 137 in the spec: 130 verified, 7 open, none failing |
 | THE ICONIC | Doesn't filter. The site hides the seller, and no reliable signal has been found |
 | Myer, Kogan | Warning on product pages only. Their listings don't name the seller |
