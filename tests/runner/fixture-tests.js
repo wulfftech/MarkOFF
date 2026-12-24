@@ -248,6 +248,80 @@ test("R15", "a relative link keeps its path", async () => {
   assert(to === "/tools/c/1", `link now goes to ${to}`);
 });
 
+const KMART = "https://www.kmart.com.au/search/?searchTerm=x";
+const kmartCard = (label) => `<ul><li data-testid="plp-grid-item" id="c"><div class="kosmos-ds-Box__a" role="status" id="b">${label}</div></li></ul>`;
+const BIGW = "https://www.bigw.com.au/search";
+const hidden = (page, sel = "#c") => has(page, sel, "markoff-hidden");
+const settle = () => sleep(900);
+
+test("R17", "a reused card is refiltered when only its text changes", async () => {
+  const page = await open(KMART, doc(kmartCard("Bestseller")));
+  await settle();
+  await page.evaluate(() => { document.getElementById("b").firstChild.data = "Marketplace"; });
+  await until(() => hidden(page), "not hidden", 2000);
+  await page.evaluate(() => { document.getElementById("b").firstChild.data = "Online only"; });
+  await until(async () => !(await hidden(page)), "still hidden", 2000);
+});
+
+test("R17", "a reused card is refiltered when only a class changes", async () => {
+  const page = await open(BIGW, doc(bigwCard("c", `<span id="b" class="x">pill</span>`)));
+  await settle();
+  await page.evaluate(() => { document.getElementById("b").className = "MarketplacePill"; });
+  await until(() => hidden(page), "not hidden", 2000);
+});
+
+test("R17", "a card whose badge is removed comes back", async () => {
+  const page = await open(BIGW, doc(bigwCard("c", bigwPill)));
+  await until(() => hidden(page), "never hidden");
+  await settle();
+  await page.evaluate(() => document.querySelector(".MarketplacePill").remove());
+  await until(async () => !(await hidden(page)), "still hidden", 2000);
+});
+
+test("R17", "a card whose class the page rewrites is hidden again", async () => {
+  const page = await open(BIGW, doc(bigwCard("c", bigwPill)));
+  await until(() => hidden(page), "never hidden");
+  await settle();
+  await page.evaluate(() => { document.getElementById("c").className = "tile"; });
+  await until(() => hidden(page), "not hidden again", 2000);
+});
+
+test("R17", "a shadow root filled late is seen", async () => {
+  const page = await open("https://www.woolworths.com.au/shop/search/products?searchTerm=x",
+    doc(`<wc-product-tile id="c"></wc-product-tile><script>document.getElementById("c").attachShadow({ mode: "open" })</script>`));
+  await settle();
+  await page.evaluate(() => {
+    const s = document.createElement("span");
+    s.className = "seller-name";
+    s.textContent = "Sold by Dodgy Traders";
+    document.getElementById("c").shadowRoot.appendChild(s);
+  });
+  await until(() => hidden(page), "not hidden", 2000);
+});
+
+test("R17", "a page that never stops adding nodes is still filtered", async () => {
+  const page = await open(BIGW, doc(`<div id="grid"></div><div id="ticker"></div>
+    <script>setInterval(() => document.getElementById("ticker").append(document.createElement("i")), 100)</script>`));
+  await sleep(500);
+  await page.evaluate((html) => { document.getElementById("grid").innerHTML = html; }, bigwCard("c", bigwPill));
+  await until(() => hidden(page), "not hidden", 2500);
+});
+
+for (const mode of ["toggle", "highlight"]) {
+  test("R17", `a static page is not rescanned in ${mode} mode`, async () => {
+    await ctl.evaluate((m) => chrome.storage.sync.set({ filterMode: m }), mode);
+    const page = await open(BIGW, doc(bigwCard("c", bigwPill) + bigwCard("d", "<p>mine</p>")));
+    await sleep(1500);
+    const writes = await page.evaluate(() => new Promise((res) => {
+      let n = 0;
+      const mo = new MutationObserver((ms) => { n += ms.length; });
+      mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+      setTimeout(() => { mo.disconnect(); res(n); }, 1500);
+    }));
+    assert(writes === 0, `${writes} DOM writes in 1.5s`);
+  });
+}
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");

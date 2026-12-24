@@ -151,6 +151,8 @@
   // ── 4a. decide if a card is marketplace ───────────────────────────────────
   function isMarketplaceCard(card) {
     const { selectors } = site;
+    // the observer on document.body can't see into a shadow root, and tiles fill theirs late
+    if (selectors.shadowBadge && card.shadowRoot) observer.observe(card.shadowRoot, WATCH);
     if (selectors.badge) {
       // check root element first — the iconic puts data-track-affiliation on the card div itself
       // not on a child, so card.matches() needs to run before querySelector
@@ -671,12 +673,17 @@
   //   - the mutationobserver checks the url too, for browsers with neither
   // spa navigations to a param-scoped path pick the param up through
   // ensureUrlParam on the rerun (or already have it via patched links)
+  const DEBOUNCE_MS = 300;
+  const MAX_WAIT_MS = 1000; // a page that never stops changing still gets filtered
   let debounceTimer = null;
+  let waitingSince  = 0;
 
   function scheduleFilter() {
     // debounce because mutationobserver fires a lot during renders
+    if (debounceTimer === null) waitingSince = Date.now();
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(applyFilter, 300);
+    const wait = Math.min(DEBOUNCE_MS, waitingSince + MAX_WAIT_MS - Date.now());
+    debounceTimer = setTimeout(() => { debounceTimer = null; applyFilter(); }, Math.max(0, wait));
   }
 
   function onNavigate() {
@@ -695,20 +702,49 @@
   }
 
   // ── 12. mutationobserver ──────────────────────────────────────────────────
-  // catches lazy-loaded cards and infinite scroll additions
+  // catches lazy-loaded cards, infinite scroll additions, and frameworks that reuse a card
+  // by changing its text or classes
   // debounced so it doesn't hammer applyFilter on every individual dom mutation
   // our own badge/banner insertions are skipped, or they'd schedule a rerun forever
   const isOwnNode = (n) => n.nodeType === 1 && typeof n.id === "string" && n.id.startsWith("markoff-");
 
+  const WATCH = {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ["class"], attributeOldValue: true,
+  };
+
+  // text, class and removal changes only matter inside a card or a seller block, or every
+  // clock and carousel on the page would cause a rerun
+  const WATCHED = [site.selectors.card, site.selectors.detail].filter(Boolean).join(", ");
+
+  function inWatched(node) {
+    if (node.getRootNode() instanceof ShadowRoot) return true; // only card shadow roots are observed
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    return !!WATCHED && !!el?.closest(WATCHED);
+  }
+
+  const classSet = (value) => (value || "").trim().split(/\s+/).sort().join(" ");
+
+  function isPageChange(m) {
+    // same classes written back (our own classList.remove does that) is not a change
+    if (m.type === "attributes") {
+      return classSet(m.oldValue) !== classSet(m.target.getAttribute("class")) && inWatched(m.target);
+    }
+    if (m.type === "characterData") return inWatched(m.target);
+    return Array.from(m.addedNodes).some(n => !isOwnNode(n)) ||
+      (Array.from(m.removedNodes).some(n => !isOwnNode(n)) && inWatched(m.target));
+  }
+
+  let observer = null;
+
   function startObserver() {
-    const observer = new MutationObserver((mutations) => {
-      const added = mutations.some(m => Array.from(m.addedNodes).some(n => !isOwnNode(n)));
-      if (!added) return;
+    observer = new MutationObserver((mutations) => {
+      if (!mutations.some(isPageChange)) return;
       // url changed with no navigation event (no navigation api) — treat as a page change
       if ((location.pathname + location.search) !== lastPathname) onNavigate();
       else scheduleFilter();
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, WATCH);
   }
 
   // ── 13. popup message listener ────────────────────────────────────────────
