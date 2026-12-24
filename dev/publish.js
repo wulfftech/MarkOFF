@@ -1,5 +1,5 @@
 // Publishes dist zips to Chrome Web Store + AMO.
-// Run: node dev/publish.js [--chrome] [--amo] [--list]
+// Run: node dev/publish.js [--chrome] [--amo] [--dry-run] | --list
 // No dependencies beyond Node built-ins.
 // Credentials live in dev/publish.config.json (gitignored) — see publish.config.example.json.
 
@@ -216,18 +216,23 @@ async function listVersions() {
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
+const USAGE = "use --chrome and/or --amo (add --dry-run to check without publishing), or --list";
+
+// publishing is public and can't be undone, so nothing is assumed from a missing or mistyped argument
+function checkArgs() {
+  const unknown = args.filter(a => !["--chrome", "--amo", "--list", "--dry-run"].includes(a));
+  if (unknown.length) throw new Error(`unknown argument ${unknown.join(" ")} — ${USAGE}`);
+  if (!args.some(a => a !== "--dry-run")) throw new Error(`no store named — ${USAGE}`);
+}
 
 (async () => {
   try {
+    checkArgs();
     if (args.includes("--list")) {
       await listVersions();
-    } else if (args.includes("--chrome")) {
-      await publishChrome(dryRun);
-    } else if (args.includes("--amo")) {
-      await publishAmo(dryRun);
     } else {
-      await publishChrome(dryRun);
-      await publishAmo(dryRun);
+      if (args.includes("--chrome")) await publishChrome(dryRun);
+      if (args.includes("--amo")) await publishAmo(dryRun);
     }
   } catch (e) {
     console.error(`✗ ${e.message}`);

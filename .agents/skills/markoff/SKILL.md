@@ -42,6 +42,9 @@ node tests/runner/static-checks.js
 # filter.js behaviour on stand-in pages, no network. Same playwright-core and CHROMIUM as below
 node tests/runner/fixture-tests.js
 
+# publish.js behaviour, on a made-up config with the store requests stubbed
+node tests/runner/publish-tests.js
+
 # Live sites, in Chromium with the extension loaded. Needs playwright-core on NODE_PATH and CHROMIUM=<path to chrome.exe>
 # Suite names are optional (default: all). SHOTS=<dir> saves a picture of each warning banner
 node tests/runner/live-extension-tests.js kmart jbhifi
@@ -62,7 +65,7 @@ Big W, Kmart product pages and Jaycar block automation, so check those by hand. 
 ## Workflows
 1. **Broken site**: open a listing page with marketplace items → run `dev/devtools-probe.js` → update card/badge/detail selectors in `sites.js` → set `inspected: true` after verifying → reload extension → confirm on live site. Record findings in `dev/selector-notes.md`.
 2. **New retailer**: add config object in `sites.js`, add domain to `manifest.json` matches, probe selectors, verify listing vs detail behavior.
-3. **Release**: bump `version` in `manifest.json` → `node dev/build.js` (zips land in `dist/`, which is committed) → `node dev/publish.js` (both stores; `--chrome` or `--amo` for one, `--list` for a read-only status check) → commit → push. Credentials are in gitignored files under `dev/`, see `dev/publish.config.example.json`. The publish script doesn't send the long store descriptions. They come from `dev/store-listing.md`.
+3. **Release**: bump `version` in `manifest.json` → `node dev/build.js` (zips land in `dist/`, which is committed) → `node dev/publish.js --chrome --amo` (name one store or both; `--list` for a read-only status check) → commit → push. Credentials are in gitignored files under `dev/`, see `dev/publish.config.example.json`. The publish script doesn't send the long store descriptions. They come from `dev/store-listing.md`.
 
 ## Pitfalls
 - Retailers rewrite frontends constantly; hashed CSS-module class names break `[class*='...']` selectors — prefer stable attributes (`data-testid`, `data-locator`) where available.
