@@ -98,6 +98,22 @@ for (const args of [["--chrome"], ["--amo"], ["--chrome", "--amo"]]) {
   });
 }
 
+// ── R20: --list reports a refused AMO lookup as a failure ────────────────────
+for (const status of ["401", "502"]) {
+  test("R20", `--list fails when AMO answers ${status}`, () => {
+    const r = run(["--list"], { AMO_FAIL: status });
+    assert.notStrictEqual(r.code, 0, r.out);
+    assert.match(r.out, new RegExp(`AMO.*HTTP ${status}`));
+    assert.doesNotMatch(r.out, /undefined/);
+  });
+}
+test("R20", "--list shows both stores and sends no upload", () => {
+  const r = run(["--list"]);
+  assert.strictEqual(r.code, 0, r.out);
+  assert.match(r.out, /AMO: +v1\.0 \(status: public\)/);
+  assert.ok(!uploadsChrome(r) && !publishesChrome(r) && !uploadsAmo(r), r.requests.join(", "));
+});
+
 // ── run ──────────────────────────────────────────────────────────────────────
 let failed = 0;
 for (const { id, name, fn } of tests) {

@@ -209,6 +209,7 @@ async function listVersions() {
   const a = await fetch(`https://addons.mozilla.org/api/v5/addons/addon/${cfg.amo.addonSlug}/`, {
     headers: { Authorization: `JWT ${jwt}` },
   });
+  if (!a.ok) throw new Error(`AMO lookup failed (HTTP ${a.status}): ${(await a.text()).slice(0, 500)}`);
   const addon = await a.json();
   console.log(`AMO:    v${addon.current_version?.version} (status: ${addon.status})`);
 }
