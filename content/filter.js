@@ -352,13 +352,19 @@
 
     if (!temporarilyShowing) {
       if (hiddenCount > 0) {
-        badge.textContent = `MarkOFF: ${hiddenCount} marketplace item${hiddenCount === 1 ? "" : "s"} hidden — click to peek`;
+        setText(badge, `MarkOFF: ${hiddenCount} marketplace item${hiddenCount === 1 ? "" : "s"} hidden — click to peek`);
       } else {
         // highlight mode — badge is informational, clicking does nothing
-        badge.textContent = `MarkOFF: ${highlightCount} marketplace item${highlightCount === 1 ? "" : "s"} highlighted`;
+        setText(badge, `MarkOFF: ${highlightCount} marketplace item${highlightCount === 1 ? "" : "s"} highlighted`);
         badge.style.cursor = "default";
       }
     }
+  }
+
+  // writing textContent swaps the text node even when the text is the same, which wakes the
+  // mutationobserver and schedules the next run, forever
+  function setText(el, text) {
+    if (el.textContent !== text) el.textContent = text;
   }
 
   function handleBadgeClick() {
