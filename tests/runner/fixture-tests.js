@@ -45,18 +45,14 @@ async function open(url, html) {
   return page;
 }
 
-// what popup.js does: write synced storage, then message the active tab only
-async function popup(front, prefs, msg) {
+// what popup.js does: write synced storage, with `front` as the active tab
+async function popup(front, prefs) {
   await front.bringToFront();
-  await ctl.evaluate(async ([prefs, msg]) => {
-    await chrome.storage.sync.set(prefs);
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (msg && tab) await chrome.tabs.sendMessage(tab.id, msg).catch(() => {});
-  }, [prefs, msg]);
+  await ctl.evaluate((prefs) => chrome.storage.sync.set(prefs), prefs);
 }
-const turnOff = (page) => popup(page, { globalEnabled: false }, { type: "MARKOFF_TOGGLE", enabled: false });
-const turnOn = (page) => popup(page, { globalEnabled: true }, { type: "MARKOFF_TOGGLE", enabled: true });
-const setMode = (page, mode) => popup(page, { filterMode: mode }, { type: "MARKOFF_MODE", mode });
+const turnOff = (page) => popup(page, { globalEnabled: false });
+const turnOn = (page) => popup(page, { globalEnabled: true });
+const setMode = (page, mode) => popup(page, { filterMode: mode });
 
 const has = (page, sel, cls) => page.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [sel, cls]);
 const attr = (page, sel, name) => page.evaluate(([s, n]) => document.querySelector(s).getAttribute(n), [sel, name]);
@@ -325,7 +321,7 @@ for (const mode of ["toggle", "highlight"]) {
 for (const [what, change, after] of [
   ["off", turnOff, async (p) => !(await has(p, "#c", "markoff-hidden"))],
   ["Highlight", (p) => setMode(p, "highlight"), (p) => has(p, "#c", "markoff-highlighted")],
-  ["a site switched off", (p) => popup(p, { site_bigw: false }, { type: "MARKOFF_TOGGLE", enabled: false }),
+  ["a site switched off", (p) => popup(p, { site_bigw: false }),
     async (p) => !(await has(p, "#c", "markoff-hidden"))],
 ]) {
   test("R18", `${what} reaches tabs other than the active one`, async () => {
@@ -399,6 +395,53 @@ test("R5", "turning back on adds the param again", async () => {
   await sleep(700);
   await turnOn(page);
   await until(() => /excludeEa=1/.test(page.url()), "param not added again");
+});
+
+// the real popup, with the active tab reporting `url`. firefox: the MV2 build's two namespaces,
+// where browser.* returns promises and chrome.* only takes callbacks
+async function openPopup(url, { firefox = false } = {}) {
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on("pageerror", (e) => page.errors.push(e.message));
+  await page.addInitScript(([url, firefox]) => {
+    const real = window.chrome;
+    const manifest = () => real.runtime.getManifest();
+    const tabs = [{ id: 1, url }];
+    window.sent = [];
+    const send = (id, msg) => { window.sent.push(msg); };
+    if (firefox) {
+      const { get, set } = real.storage.sync;
+      const sync = real.storage.sync;
+      window.browser = {
+        tabs: { query: async () => tabs },
+        storage: { sync: { get: (k) => get.call(sync, k), set: (o) => set.call(sync, o) } },
+        runtime: { getManifest: manifest },
+      };
+      window.chrome = {
+        tabs: { query: (q, cb) => { cb?.(tabs); }, sendMessage: send },
+        storage: { sync: { get: (k, cb) => { if (cb) get.call(sync, k, cb); }, set: (o, cb) => { set.call(sync, o).then(cb); } } },
+        runtime: { getManifest: manifest },
+      };
+    } else {
+      real.tabs.query = (q, cb) => (cb ? void cb(tabs) : Promise.resolve(tabs));
+      real.tabs.sendMessage = async (id, msg) => send(id, msg);
+    }
+  }, [url, firefox]);
+  await page.goto(`chrome-extension://${extId}/popup/popup.html`);
+  await sleep(500);
+  return page;
+}
+const press = (page, selector) => page.evaluate((s) => document.querySelector(s).click(), selector);
+const stored = () => ctl.evaluate(() => chrome.storage.sync.get(null));
+
+test("R18", "the popup only writes storage, it sends no tab messages", async () => {
+  const page = await openPopup("https://www.bigw.com.au/search");
+  for (const s of ["#modeHighlight", "#globalToggle", "#currentSiteToggle", "#siteList input"]) await press(page, s);
+  await sleep(500);
+  const prefs = await stored();
+  assert(prefs.filterMode === "highlight" && prefs.globalEnabled === false && prefs.site_bigw !== undefined, `stored ${JSON.stringify(prefs)}`);
+  const sent = await page.evaluate(() => window.sent.length);
+  assert(sent === 0, `${sent} messages sent`);
 });
 
 // ── harness ────────────────────────────────────────────────────────────────

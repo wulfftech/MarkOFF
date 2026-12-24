@@ -133,7 +133,6 @@ function initTabs() {
   radio.addEventListener("change", async () => {
     prefs.filterMode = radio.value;
     await chrome.storage.sync.set({ filterMode: prefs.filterMode });
-    broadcastMessage({ type: "MARKOFF_MODE", mode: prefs.filterMode });
   });
 });
 
@@ -141,7 +140,6 @@ globalToggle.addEventListener("change", async () => {
   prefs.globalEnabled = globalToggle.checked;
   await chrome.storage.sync.set({ globalEnabled: prefs.globalEnabled });
   document.body.classList.toggle("disabled", !prefs.globalEnabled);
-  broadcastMessage({ type: "MARKOFF_TOGGLE", enabled: prefs.globalEnabled && (activeSite ? !!prefs[`site_${activeSite.id}`] : true) });
 });
 
 currentSiteToggle.addEventListener("change", async () => {
@@ -152,7 +150,6 @@ currentSiteToggle.addEventListener("change", async () => {
   // Sync list toggle
   const listInput = siteList.querySelector(`input[data-site-id="${activeSite.id}"]`);
   if (listInput) listInput.checked = prefs[key];
-  broadcastToggle();
 });
 
 async function onSiteToggle(e) {
@@ -161,20 +158,6 @@ async function onSiteToggle(e) {
   prefs[key] = e.target.checked;
   await chrome.storage.sync.set({ [key]: prefs[key] });
   if (activeSite?.id === siteId) currentSiteToggle.checked = prefs[key];
-  broadcastToggle();
-}
-
-// ── Messaging ──────────────────────────────────────────────────────────────────
-function broadcastToggle() {
-  const enabled = prefs.globalEnabled &&
-    (activeSite ? !!prefs[`site_${activeSite.id}`] : true);
-  broadcastMessage({ type: "MARKOFF_TOGGLE", enabled });
-}
-
-function broadcastMessage(msg) {
-  chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
-    if (tab?.id) chrome.tabs.sendMessage(tab.id, msg).catch(() => {});
-  });
 }
 
 init();
