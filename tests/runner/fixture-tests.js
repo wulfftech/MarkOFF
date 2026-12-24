@@ -444,6 +444,27 @@ test("R18", "the popup only writes storage, it sends no tab messages", async () 
   assert(sent === 0, `${sent} messages sent`);
 });
 
+test("R2", "the popup loads and saves on Firefox, where chrome.* returns no promises", async () => {
+  await ctl.evaluate(() => chrome.storage.sync.set({ globalEnabled: false, filterMode: "highlight" }));
+  const page = await openPopup("https://www.bigw.com.au/search", { firefox: true });
+  assert(!page.errors.length, page.errors[0]);
+  const ui = await page.evaluate(() => ({
+    sites: document.querySelectorAll("#siteList li").length,
+    current: document.getElementById("currentSiteSection").hidden ? null : document.getElementById("currentSiteName").textContent,
+    on: document.getElementById("globalToggle").checked,
+    highlight: document.getElementById("modeHighlight").checked,
+    version: document.getElementById("aboutVersion").textContent,
+  }));
+  assert(ui.sites > 0 && ui.current === "Big W" && !ui.on && ui.highlight && /^v\d/.test(ui.version), JSON.stringify(ui));
+  for (const s of ['[data-tab="help"]', "#modeToggle", "#globalToggle", "#currentSiteToggle", '#siteList input[data-site-id="kmart"]']) await press(page, s);
+  await sleep(500);
+  const prefs = await stored();
+  assert(prefs.filterMode === "toggle" && prefs.globalEnabled === true && prefs.site_bigw === false && prefs.site_kmart === false,
+    `stored ${JSON.stringify(prefs)}`);
+  assert(!(await page.evaluate(() => document.getElementById("tab-help").hidden)), "tabs are dead");
+  assert(!page.errors.length, page.errors[0]);
+});
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");

@@ -1,5 +1,8 @@
 // MarkOFF — popup script
 
+// The Firefox build is MV2, where only browser.* returns promises; chrome.* there takes callbacks.
+const api = globalThis.browser ?? chrome;
+
 // ── Elements ──────────────────────────────────────────────────────────────────
 const globalToggle     = document.getElementById("globalToggle");
 const modeToggle       = document.getElementById("modeToggle");
@@ -17,7 +20,7 @@ let prefs = {};
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 async function init() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   const hostname = tab?.url ? new URL(tab.url).hostname : "";
 
   activeSite = window.MARKOFF_SITES?.find(
@@ -26,7 +29,7 @@ async function init() {
 
   const activeSites = window.MARKOFF_SITES.filter((s) => s.active !== false);
   const keys = ["globalEnabled", "filterMode", ...activeSites.map((s) => `site_${s.id}`)];
-  prefs = await chrome.storage.sync.get(keys);
+  prefs = await api.storage.sync.get(keys);
 
   if (prefs.globalEnabled === undefined) prefs.globalEnabled = true;
   if (prefs.filterMode   === undefined) prefs.filterMode   = "toggle";
@@ -101,7 +104,7 @@ function renderSiteList() {
 
 function renderAbout() {
   // Version
-  const manifest = chrome.runtime.getManifest();
+  const manifest = api.runtime.getManifest();
   if (aboutVersion) aboutVersion.textContent = `v${manifest.version}`;
 
   // Site chips
@@ -132,13 +135,13 @@ function initTabs() {
 [modeToggle, modeHighlight].forEach((radio) => {
   radio.addEventListener("change", async () => {
     prefs.filterMode = radio.value;
-    await chrome.storage.sync.set({ filterMode: prefs.filterMode });
+    await api.storage.sync.set({ filterMode: prefs.filterMode });
   });
 });
 
 globalToggle.addEventListener("change", async () => {
   prefs.globalEnabled = globalToggle.checked;
-  await chrome.storage.sync.set({ globalEnabled: prefs.globalEnabled });
+  await api.storage.sync.set({ globalEnabled: prefs.globalEnabled });
   document.body.classList.toggle("disabled", !prefs.globalEnabled);
 });
 
@@ -146,7 +149,7 @@ currentSiteToggle.addEventListener("change", async () => {
   if (!activeSite) return;
   const key = `site_${activeSite.id}`;
   prefs[key] = currentSiteToggle.checked;
-  await chrome.storage.sync.set({ [key]: prefs[key] });
+  await api.storage.sync.set({ [key]: prefs[key] });
   // Sync list toggle
   const listInput = siteList.querySelector(`input[data-site-id="${activeSite.id}"]`);
   if (listInput) listInput.checked = prefs[key];
@@ -156,7 +159,7 @@ async function onSiteToggle(e) {
   const siteId = e.target.dataset.siteId;
   const key = `site_${siteId}`;
   prefs[key] = e.target.checked;
-  await chrome.storage.sync.set({ [key]: prefs[key] });
+  await api.storage.sync.set({ [key]: prefs[key] });
   if (activeSite?.id === siteId) currentSiteToggle.checked = prefs[key];
 }
 
