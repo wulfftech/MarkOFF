@@ -622,13 +622,13 @@
       const href = a.getAttribute("href");
       if (!href || href.startsWith("#")) return;
       try {
-        const u = new URL(href, location.origin);
+        const u = new URL(href, document.baseURI); // relative links resolve against the page
         if (u.origin !== location.origin) return;
         if (!shouldInjectParam(u.pathname)) return;
         if (u.searchParams.get(fp.key) === fp.val) return;
         a.dataset.markoffOriginalHref = href;
         u.searchParams.set(fp.key, fp.val);
-        a.dataset.markoffPatchedHref = u.pathname + u.search + u.hash;
+        a.dataset.markoffPatchedHref = u.toString(); // full url: a bare //path names another host
         a.setAttribute("href", a.dataset.markoffPatchedHref);
       } catch (_) {}
     });
