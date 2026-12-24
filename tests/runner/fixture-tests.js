@@ -142,6 +142,47 @@ test("R7", "MarkOFF's own badge does not schedule another run", async () => {
   assert(writes === 0, `badge rewritten ${writes} times in 1.5s on a static page`);
 });
 
+const HN = "https://www.harveynorman.com.au/catalogsearch/result/?q=x";
+const hnCard = (id, inner) => `<div data-testid="product-card" id="${id}"><div>${inner}</div></div>`;
+
+async function fallback(url, card, cases) {
+  const page = await open(url, doc(cases.map(([inner], i) => card(`c${i}`, inner)).join("") + card("mp", `<p>Sold by Dodgy Traders</p>`)));
+  await until(() => has(page, "#mp", "markoff-hidden"), "a third-party seller line was not caught");
+  const wrong = [];
+  for (const [i, [inner, hidden]] of cases.entries()) {
+    if ((await has(page, `#c${i}`, "markoff-hidden")) !== hidden) wrong.push(`${hidden ? "kept" : "hid"} ${inner}`);
+  }
+  assert(!wrong.length, wrong.join("; "));
+}
+
+test("R10", "product text that mentions marketplace or sold by is not a seller line", async () => {
+  await fallback("https://www.bigw.com.au/search", bigwCard, [
+    [`<h3>Marketplace Play Set</h3>`, false],
+    [`<h3>Rope - Sold by the Metre</h3>`, false],
+    [`<span>Sold by the metre</span>`, false],
+    [`<p>Stocks sold by the dozen at your local marketplace</p>`, false],
+  ]);
+});
+
+test("R10", "seller lines and marketplace labels are still caught", async () => {
+  await fallback("https://www.bigw.com.au/search", bigwCard, [
+    [`<span>Marketplace</span>`, true],
+    [`<div><span>Marketplace seller</span></div>`, true],
+    [`<div><span>Sold by</span> <a>Dodgy Traders</a></div>`, true],
+    [`<div><span>Sold by</span><a>Dodgy Traders</a></div>`, true],
+    [`<p>Sold and shipped by Dodgy Traders</p>`, true],
+    [`<p>Sold by Big W</p>`, false],
+    [`<p>Sold by Kmart</p>`, true],
+  ]);
+});
+
+test("R10", "the current retailer's own name is not third party", async () => {
+  await fallback(HN, hnCard, [[`<p>Sold by Harvey Norman</p>`, false]]);
+  await fallback("https://www.myer.com.au/search?query=x",
+    (id, inner) => `<div class="product-detail" id="${id}"><div>${inner}</div></div>`,
+    [[`<p>Sold by Myer</p>`, false], [`<p>Sold by: MYER</p>`, false]]);
+});
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");

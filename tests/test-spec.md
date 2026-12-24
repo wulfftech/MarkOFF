@@ -84,7 +84,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 ### A-11 Woolworths — shadowOwnSeller scopes to "woolworths" only
 - **Site:** woolworths.com.au
 - **Page:** /shop/search/products?searchTerm=headphones
-- **Assertion:** card sold by "BIG W" is treated as 3P (not suppressed by global FIRST_PARTY_NAMES)
+- **Assertion:** card sold by "BIG W" is treated as 3P (only this site's own name is first party)
 - **Status:** ✅ Verified Aug 2026 fix
 
 ### A-12 Woolworths — native "Hide Everyday Market" chip clickable

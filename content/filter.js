@@ -302,28 +302,28 @@
   }
 
   // ── 5. text heuristic fallback ────────────────────────────────────────────
-  // last-ditch attempt when no badge selector matched
-  // checks shallow children for "marketplace" or "sold by [someone else]" text
-  // not exact — but catches cases where badge selectors break before sites.js is updated
-  const FIRST_PARTY_NAMES = [
-    "big w", "bigw", "woolworths", "bunnings", "kmart", "coles",
-    "officeworks", "jb hi-fi", "jbhifi", "chemist warehouse",
-    "kogan.com", "the iconic", "baby bunting",
-  ];
-  const SOLD_BY_RE     = /\bsold\s+by\b/i;
-  const MARKETPLACE_RE = /\bmarketplace\b/i;
+  // last-ditch attempt when no badge selector matched, for when a selector breaks before
+  // sites.js is updated. looks for a seller line — an element whose whole text is a marketplace
+  // label or "sold by someone else" — not for those words anywhere, or product titles get hidden
+  const MARKETPLACE_LINE_RE = /^marketplace(\s+(seller|item|partner|product|online only))?(\s*[:|].*)?$/i;
+  const SOLD_BY_LINE_RE     = /^sold(\s+(and|&)\s+\w+)?\s+by\s*:?\s*([a-z0-9].*)$/i;
+  // "sold by the metre" is a unit of sale, not a seller
+  const SOLD_BY_UNIT_RE     = /^(the\s+)?(metre|meter|roll|length|kg|kilo|gram|weight|each)\b/i;
+
+  const squash = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const OWN_NAME = squash(site.name.replace(/\(.*\)/, ""));
+  // only this retailer's own name is first party: big w selling on woolworths is not.
+  // "market" keeps a retailer's marketplace brand ("myer market") from counting as itself
+  const isOwnStore = (seller) => squash(seller).startsWith(OWN_NAME) && !/market/i.test(seller);
 
   function cardHasMarketplaceText(card) {
-    for (const child of card.children) {
-      const text = child.textContent.trim().toLowerCase();
-      if (MARKETPLACE_RE.test(text)) return true;
-      if (SOLD_BY_RE.test(text)) {
-        // "sold by kogan.com" is fine, "sold by some random dropshipper" is not
-        const isOwnStore = FIRST_PARTY_NAMES.some(name => text.includes(name));
-        if (!isOwnStore) return true;
-      }
-    }
-    return false;
+    return Array.from(card.querySelectorAll("*")).some((el) => {
+      const text = el.textContent.replace(/\s+/g, " ").trim();
+      if (!text || text.length > 80) return false;
+      if (MARKETPLACE_LINE_RE.test(text)) return true;
+      const seller = text.match(SOLD_BY_LINE_RE)?.[3];
+      return !!seller && !SOLD_BY_UNIT_RE.test(seller) && !isOwnStore(seller);
+    });
   }
 
   // ── 6. restore helpers ────────────────────────────────────────────────────
