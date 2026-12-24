@@ -28,7 +28,7 @@ Signals per retailer (from `sites.js`, README, `dev/selector-notes.md`). Status 
 
 ## Dev loop
 1. Load unpacked from repo root (Chrome or Edge developer mode).
-2. Edit `sites.js`, save, reload via console: `chrome.runtime.sendMessage({ type: "MARKOFF_RELOAD" })`.
+2. Edit `sites.js`, save, reload the extension at `chrome://extensions`, then reload the retailer tab.
 3. Verify on a live listing page containing marketplace items; use `dev/devtools-probe.js` to discover selectors.
 4. Update `dev/selector-notes.md` with date + test URL; flip `inspected: true`.
 

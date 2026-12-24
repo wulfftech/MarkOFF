@@ -17,7 +17,7 @@ MarkOFF is a dependency-free Chrome/Edge/Firefox MV3 extension that hides or hig
 - `sites.js` — single source of truth: array of per-retailer configs (selectors, listing patterns, filter buttons, notes), injected before filter.js via manifest.
 - `content/filter.js` — injected on all matched domains at `document_idle`; reads `MARKOFF_SITES`, applies Remove/Highlight mode, handles SPA re-runs and detail-page warnings.
 - `popup/` — UI for global/per-site enable + toggle/highlight mode (`chrome.storage.sync`).
-- `background.js` — MV3 service worker: install defaults + programmatic self-reload message handler.
+- `background.js` — MV3 service worker, empty: missing prefs are defaulted where they're read.
 - `dev/publish.js` — uploads the zips to the Chrome Web Store and AMO.
 - `dev/build.js` — zero-dependency Node zip packer writing to `dist/`.
 
@@ -29,9 +29,7 @@ node dev/build.js
 # Run locally: chrome://extensions -> Developer Mode -> Load unpacked -> repo folder
 # (edge://extensions same deal on Edge)
 
-# Reload extension without chrome://extensions during dev:
-chrome.runtime.sendMessage({ type: "MARKOFF_RELOAD" })
-# or from any injected page: window.postMessage({ type: 'MARKOFF_RELOAD' }, '*')
+# After a code change, press reload on the extension at chrome://extensions, then reload the retailer tab
 
 # Discover new selectors: paste dev/devtools-probe.js into a retailer's console
 # on a search/browse page containing marketplace items

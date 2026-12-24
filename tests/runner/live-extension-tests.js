@@ -563,25 +563,15 @@ suites.chemistwarehouse = async (page) => {
   await detailPair(page, s, links.mp, links.fp.concat(fp.fp), "B-18", "B-19");
 };
 
-// F-09: page postMessage → content script → service worker → chrome.runtime.reload()
-// runs last — the reload orphans content scripts in open pages
-suites.reload = async (page, extId) => {
-  // without developer mode, chromium leaves an unpacked extension disabled after it reloads itself
-  await page.goto("chrome://extensions/");
-  await page.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+// F-09: a page script must not be able to reload the extension
+suites.reload = async (page) => {
   await open(page, "https://www.babybunting.com.au/marketplace/about", 4000);
   const styles = await page.evaluate(() => !!document.getElementById("markoff-styles"));
   if (!styles) return rec("F-09", null, "content script did not run on the page");
-  // the old worker closing is the proof of the reload. playwright doesn't always surface the new
-  // one, so check it came back through the popup page and a fresh content script instead
-  const died = sw.waitForEvent("close", { timeout: 15000 }).then(() => true, () => false);
+  const died = sw.waitForEvent("close", { timeout: 5000 }).then(() => true, () => false);
   await page.evaluate(() => window.postMessage({ type: "MARKOFF_RELOAD" }, "*"));
   const closed = await died;
-  await page.waitForTimeout(4000);
-  await open(page, "https://www.babybunting.com.au/marketplace/about", 4000);
-  const again = await page.evaluate(() => !!document.getElementById("markoff-styles"));
-  const popup = await open(page, `chrome-extension://${extId}/popup/popup.html`, 800);
-  rec("F-09", closed && again && !popup, `worker closed=${closed}, content script runs after reload=${again}, popup opens=${!popup}${popup ? ` (${popup.error})` : ""}`);
+  rec("F-09", !closed, `worker closed after a page postMessage=${closed}`);
 };
 
 suites.offsite = async (page) => {

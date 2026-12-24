@@ -779,9 +779,9 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Assertion:** `data-track-affiliation` not in sites.js badge selector
 - **Status:** ✅ Verified Aug 2026
 
-### F-09 — Extension reload via MARKOFF_RELOAD works
-- **Assertion:** window.postMessage({type: 'MARKOFF_RELOAD'}) → chrome.runtime.reload()
-- **Status:** ✅ Verified (live run 2026-12-12: worker restarts, content script and popup work afterwards). An unpacked copy only comes back if Developer mode is on
+### F-09 — A page script cannot reload the extension
+- **Assertion:** window.postMessage({type: 'MARKOFF_RELOAD'}) leaves the service worker running
+- **Status:** ✅ Verified 2026-12-24 (`fixture-tests.js`, stand-in page). The dev reload bridge this test used to cover is removed
 
 ### F-10 — No console errors on load across all active domains
 - **Assertion:** filter.js init() completes without uncaught exceptions

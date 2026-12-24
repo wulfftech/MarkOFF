@@ -1,0 +1,131 @@
+// tests/runner/fixture-tests.js
+// Behaviour tests for content/filter.js and background.js: the real unpacked extension in headless
+// Chromium, against stand-in pages served at retailer URLs. Nothing leaves the machine: every
+// request is answered here or aborted, and the browser's proxy points at a closed port.
+//
+// Needs playwright-core and a Playwright Chromium, as live-extension-tests.js does:
+//   NODE_PATH=<somewhere>/node_modules CHROMIUM=<path to chrome.exe> node tests/runner/fixture-tests.js [name ...]
+// Names filter by test id prefix (R3, R10 …). Exits 1 on any failure.
+
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const { chromium } = require("playwright-core");
+
+const ROOT = path.resolve(__dirname, "..", "..");
+const CHROMIUM = process.env.CHROMIUM;
+const ONLY = process.argv.slice(2);
+
+const tests = [];
+const test = (id, name, fn) => tests.push({ id, name, fn });
+
+let ctx, ctl, extId;
+let serve = () => "";
+let loads = []; // every document request the current test made
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+
+// polls until fn() is truthy; page reloads mid-poll are expected
+async function until(fn, msg, ms = 4000) {
+  const end = Date.now() + ms;
+  let last;
+  while (Date.now() < end) {
+    try { if (await fn()) return; } catch (e) { last = e; }
+    await sleep(100);
+  }
+  throw new Error(msg + (last ? ` (${last.message.split("\n")[0]})` : ""));
+}
+
+async function open(url, html) {
+  if (html !== undefined) serve = typeof html === "function" ? html : () => html;
+  const page = await ctx.newPage(); // a new tab, so sessionStorage starts empty
+  await page.goto(url);
+  await page.waitForFunction(() => document.getElementById("markoff-styles"), null, { timeout: 5000 });
+  return page;
+}
+
+// what popup.js does: write synced storage, then message the active tab only
+async function popup(front, prefs, msg) {
+  await front.bringToFront();
+  await ctl.evaluate(async ([prefs, msg]) => {
+    await chrome.storage.sync.set(prefs);
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (msg && tab) await chrome.tabs.sendMessage(tab.id, msg).catch(() => {});
+  }, [prefs, msg]);
+}
+const turnOff = (page) => popup(page, { globalEnabled: false }, { type: "MARKOFF_TOGGLE", enabled: false });
+const turnOn = (page) => popup(page, { globalEnabled: true }, { type: "MARKOFF_TOGGLE", enabled: true });
+const setMode = (page, mode) => popup(page, { filterMode: mode }, { type: "MARKOFF_MODE", mode });
+
+const has = (page, sel, cls) => page.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [sel, cls]);
+const attr = (page, sel, name) => page.evaluate(([s, n]) => document.querySelector(s).getAttribute(n), [sel, name]);
+
+const doc = (body) => `<!doctype html><html><head><meta charset="utf-8"><title>stand-in</title></head><body>${body}</body></html>`;
+
+// ── stand-in pages ─────────────────────────────────────────────────────────
+const bigwCard = (id, inner) => `<div data-testid="product-tile" id="${id}"><div>${inner}</div></div>`;
+const bigwPill = `<span class="MarketplacePill">pill</span>`;
+
+// ── tests ──────────────────────────────────────────────────────────────────
+test("R1", "a page script cannot reload the extension", async ({ sw }) => {
+  const page = await open("https://www.bigw.com.au/search?text=a", doc(""));
+  await sw.evaluate(() => { self.__alive = true; });
+  await page.evaluate(() => window.postMessage({ type: "MARKOFF_RELOAD" }, "*"));
+  await sleep(2000);
+  const alive = await sw.evaluate(() => self.__alive === true).catch(() => false);
+  assert(alive, "the service worker restarted");
+});
+
+test("R19", "installing writes nothing to synced storage", async ({ installed }) => {
+  assert(Object.keys(installed).length === 0, `install wrote ${JSON.stringify(installed)}`);
+});
+
+// ── harness ────────────────────────────────────────────────────────────────
+(async () => {
+  if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "markoff-fixture-"));
+  ctx = await chromium.launchPersistentContext(profile, {
+    executablePath: CHROMIUM,
+    headless: true,
+    proxy: { server: "http://127.0.0.1:9" },
+    args: [`--disable-extensions-except=${ROOT}`, `--load-extension=${ROOT}`],
+  });
+  await ctx.route(/^https?:/, (route) => {
+    const req = route.request();
+    if (req.resourceType() !== "document") return route.abort();
+    loads.push(req.url());
+    route.fulfill({ contentType: "text/html", body: serve(new URL(req.url())) });
+  });
+
+  const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker");
+  extId = sw.url().split("/")[2];
+  ctl = await ctx.newPage();
+  await ctl.goto(`chrome-extension://${extId}/popup/popup.html`);
+  await sleep(500); // let onInstalled finish
+  const installed = await ctl.evaluate(() => chrome.storage.sync.get(null));
+
+  let failed = 0, ran = 0;
+  for (const t of tests) {
+    if (ONLY.length && !ONLY.includes(t.id)) continue;
+    ran++;
+    await ctl.evaluate(async () => {
+      await chrome.storage.sync.clear();
+      await chrome.storage.sync.set({ globalEnabled: true, filterMode: "toggle" });
+    });
+    loads = [];
+    try {
+      await t.fn({ installed, sw });
+      console.log(`PASS ${t.id} ${t.name}`);
+    } catch (e) {
+      failed++;
+      console.log(`FAIL ${t.id} ${t.name}: ${e.message.split("\n")[0]}`);
+    }
+    for (const p of ctx.pages()) if (p !== ctl) await p.close().catch(() => {});
+  }
+
+  console.log(`\nFixture tests: ${ran - failed} passed, ${failed} failed`);
+  await ctx.close();
+  fs.rmSync(profile, { recursive: true, force: true });
+  process.exit(failed || !ran ? 1 : 0);
+})();

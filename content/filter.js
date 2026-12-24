@@ -666,16 +666,7 @@
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
-  // ── 13. dev reload bridge ─────────────────────────────────────────────────
-  // javascript_tool runs in the page context, not the extension context
-  // it can't call chrome.runtime directly, so we relay through this listener
-  // usage: window.postMessage({ type: 'MARKOFF_RELOAD' }, '*')
-  window.addEventListener("message", (e) => {
-    if (e.source !== window) return;
-    if (e.data?.type === "MARKOFF_RELOAD") chrome.runtime.sendMessage({ type: "MARKOFF_RELOAD" });
-  });
-
-  // ── 14. popup message listener ────────────────────────────────────────────
+  // ── 13. popup message listener ────────────────────────────────────────────
   // receives toggle/mode changes from popup.js without requiring a page reload
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.type === "MARKOFF_TOGGLE") {

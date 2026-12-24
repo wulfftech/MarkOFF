@@ -70,7 +70,7 @@ Each supported site has an entry in `sites.js` with CSS selectors for its market
 sites.js              single source of truth — all retailer configs
 content/filter.js     injected into retailer pages, does the actual work
 popup/                extension popup (filter settings, help, about)
-background.js         service worker, mostly just handles install defaults
+background.js         service worker, empty for now
 dev/                  devtools probe, icon generator, store listing copy
 icons/                icon assets
 ```
@@ -80,8 +80,6 @@ icons/                icon assets
 ## Notes
 
 * Retailers update their shit constantly. If filtering breaks on a site, it's a selector — find the new one with the devtools probe, update `sites.js`, set `inspected: true`, done. That's basically programming.
-
-* The extension reloads itself programmatically during development via `window.postMessage({ type: 'MARKOFF_RELOAD' }, '*')` from any injected page. Saves having to visit `chrome://extensions` every five minutes.
 
 * Harvey Norman uses "ONLINE ONLY" as the listing-page signal for Customer Direct items. Real transparent of them. Put the item on clearance and the flag says "Clearance" instead, so some slip through listings. The product page still warns you.
 
