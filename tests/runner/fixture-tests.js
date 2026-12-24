@@ -322,6 +322,22 @@ for (const mode of ["toggle", "highlight"]) {
   });
 }
 
+for (const [what, change, after] of [
+  ["off", turnOff, async (p) => !(await has(p, "#c", "markoff-hidden"))],
+  ["Highlight", (p) => setMode(p, "highlight"), (p) => has(p, "#c", "markoff-highlighted")],
+  ["a site switched off", (p) => popup(p, { site_bigw: false }, { type: "MARKOFF_TOGGLE", enabled: false }),
+    async (p) => !(await has(p, "#c", "markoff-hidden"))],
+]) {
+  test("R18", `${what} reaches tabs other than the active one`, async () => {
+    const back = await open(BIGW, doc(bigwCard("c", bigwPill)));
+    const front = await open(BIGW);
+    for (const p of [back, front]) await until(() => has(p, "#c", "markoff-hidden"), "never hidden");
+    await change(front);
+    await until(() => after(front), "active tab unchanged");
+    await until(() => after(back), "other tab unchanged", 2000);
+  });
+}
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");

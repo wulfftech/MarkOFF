@@ -23,10 +23,15 @@
   let filterEnabled = true;
   let filterMode    = "toggle"; // "toggle" = remove/button, "highlight" = purple overlay
 
-  chrome.storage.sync.get(["globalEnabled", "filterMode", `site_${site.id}`], (prefs) => {
-    if (prefs.globalEnabled === false)      filterEnabled = false;
-    if (prefs[`site_${site.id}`] === false) filterEnabled = false;
-    if (prefs.filterMode)                   filterMode    = prefs.filterMode;
+  const PREF_KEYS = ["globalEnabled", "filterMode", `site_${site.id}`];
+
+  function readPrefs(prefs) {
+    filterEnabled = prefs.globalEnabled !== false && prefs[`site_${site.id}`] !== false;
+    filterMode    = prefs.filterMode || "toggle";
+  }
+
+  chrome.storage.sync.get(PREF_KEYS, (prefs) => {
+    readPrefs(prefs);
     init();
   });
 
@@ -747,39 +752,41 @@
     observer.observe(document.body, WATCH);
   }
 
-  // ── 13. popup message listener ────────────────────────────────────────────
-  // receives toggle/mode changes from popup.js without requiring a page reload
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg.type === "MARKOFF_TOGGLE") {
-      filterEnabled = msg.enabled;
-      temporarilyShowing = false;
-      applyFilter();
+  // ── 13. settings changes ──────────────────────────────────────────────────
+  // the popup writes synced storage and every open retailer tab hears it, so none needs a reload
+  function onPrefs(prefs) {
+    const wasEnabled = filterEnabled, wasMode = filterMode;
+    readPrefs(prefs);
+    if (filterEnabled === wasEnabled && filterMode === wasMode) return;
+    nativeFilterActive = false;
+    // applyFilter() bails while peeking, so a change mid-peek would otherwise do nothing
+    temporarilyShowing = false;
+    // switching away from toggle mode — strip the url param so server returns unfiltered results
+    if (filterMode !== "toggle" && site.filterUrlParam) {
+      try {
+        const fp = parseFilterParam();
+        const u = new URL(location.href);
+        if (fp && u.searchParams.has(fp.key)) {
+          u.searchParams.delete(fp.key);
+          history.replaceState(null, "", u.toString());
+        }
+      } catch (_) {}
     }
-    if (msg.type === "MARKOFF_MODE") {
-      filterMode = msg.mode;
-      nativeFilterActive = false;
-      // applyFilter() bails while peeking, so a mode switch mid-peek would do nothing
-      temporarilyShowing = false;
-      // switching away from toggle mode — strip the url param so server returns unfiltered results
-      if (filterMode !== "toggle" && site.filterUrlParam) {
-        try {
-          const fp = parseFilterParam();
-          const u = new URL(location.href);
-          if (fp && u.searchParams.has(fp.key)) {
-            u.searchParams.delete(fp.key);
-            history.replaceState(null, "", u.toString());
-          }
-        } catch (_) {}
-      }
-      restoreAll();
-      applyFilter();
-    }
-  });
+    restoreAll();
+    applyFilter();
+  }
+
+  function watchPrefs() {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "sync" && PREF_KEYS.some(k => k in changes)) chrome.storage.sync.get(PREF_KEYS, onPrefs);
+    });
+  }
 
   // ── bootstrap ─────────────────────────────────────────────────────────────
   function init() {
     injectStyles();
     watchNavigation();
+    watchPrefs();
     startObserver();
     applyFilter();
   }
