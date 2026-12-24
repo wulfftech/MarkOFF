@@ -81,6 +81,38 @@ test("R19", "installing writes nothing to synced storage", async ({ installed })
   assert(Object.keys(installed).length === 0, `install wrote ${JSON.stringify(installed)}`);
 });
 
+const jaycarHome = doc(`<a id="cat" href="/tools/c/1?page=2">Tools</a>`);
+const PATCHED = /excludeEa=1/;
+
+for (const [name, stop] of [["turned off", turnOff], ["switched to Highlight", (p) => setMode(p, "highlight")]]) {
+  test("R3", `patched links are restored when ${name}`, async () => {
+    const page = await open("https://www.jaycar.com.au/", jaycarHome);
+    await until(async () => PATCHED.test(await attr(page, "#cat", "href")), "link was never patched");
+    await stop(page);
+    await until(async () => (await attr(page, "#cat", "href")) === "/tools/c/1?page=2", "link still carries the filter param");
+  });
+}
+
+test("R3", "a link the site has since changed is left alone", async () => {
+  const page = await open("https://www.jaycar.com.au/", jaycarHome);
+  await until(async () => PATCHED.test(await attr(page, "#cat", "href")), "link was never patched");
+  await page.evaluate(() => document.getElementById("cat").setAttribute("href", "/audio/c/2"));
+  await turnOff(page);
+  await sleep(800);
+  assert((await attr(page, "#cat", "href")) === "/audio/c/2", `href became ${await attr(page, "#cat", "href")}`);
+});
+
+test("R4", "turning off puts the site's own filter button back", async () => {
+  // a path MarkOFF doesn't inject on, so nothing reloads the page and hides the defect
+  const page = await open("https://www.jaycar.com.au/brand/x?excludeEa=1",
+    doc(`<button id="btn" class="ProductListFilters_filterBtn__a1">Exclude Marketplace Products</button>`));
+  const text = () => page.textContent("#btn");
+  await until(async () => /Hidden/.test(await text()), "button was never branded");
+  await turnOff(page);
+  await until(async () => (await text()) === "Exclude Marketplace Products", "button still says MarkOFF is filtering");
+  assert((await attr(page, "#btn", "style")) !== "pointer-events: none;", "button still can't be clicked");
+});
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");

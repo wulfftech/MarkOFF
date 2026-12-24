@@ -64,21 +64,23 @@
     // from re-hiding cards mid-peek
     if (temporarilyShowing) return;
 
-    if (!filterEnabled) {
-      restoreAll();
-      updateBadge(0, 0);
-      return;
-    }
-
     // strategy a0 — url param injection
     // if the site uses a filter param (e.g. jb hi-fi ?excludeMarketplace=true)
     // and it's missing, location.replace() fires here and the rest of this run is skipped —
     // carrying on would click the native button too, adding an unfiltered history entry
-    if (filterMode === "toggle" && ensureUrlParam()) return;
+    if (ensureUrlParam()) return;
 
     // strategy a0.5 — patch outbound links/forms so the next navigation already
-    // has the param (avoids the load-then-reload flash on subsequent pages)
-    if (filterMode === "toggle") patchOutboundNavigation();
+    // has the param (avoids the load-then-reload flash on subsequent pages).
+    // runs in every state: when not filtering it puts the site's own links back
+    patchOutboundNavigation();
+
+    if (!filterEnabled) {
+      restoreAll();
+      brandFilterButton(); // not eligible while off, so this restores the site's button
+      updateBadge(0, 0);
+      return;
+    }
 
     const { selectors } = site;
     let hiddenCount = 0, highlightCount = 0;
@@ -570,17 +572,19 @@
 
     // rewrite hrefs on listing-page links pointing at other listing pages
     // runs on every applyFilter via the mutationobserver debounce — cheap enough
-    // reversible: original href is stashed, restored when filtering is off/highlight mode
+    // reversible: original href is stashed, restored when filtering is off/highlight mode,
+    // unless the site has written a different href to that element since
     const fp = parseFilterParam();
     const eligible = filterEnabled && filterMode === "toggle";
     document.querySelectorAll("a[href]").forEach((a) => {
       // restore previously patched links when no longer eligible
-      if (a.dataset.markoffOriginalHref) {
-        if (!eligible) {
-          a.setAttribute("href", a.dataset.markoffOriginalHref);
-          delete a.dataset.markoffOriginalHref;
-        }
-        return;
+      const patched = a.dataset.markoffPatchedHref;
+      if (patched) {
+        const stillOurs = a.getAttribute("href") === patched;
+        if (stillOurs && eligible) return;
+        if (stillOurs) a.setAttribute("href", a.dataset.markoffOriginalHref);
+        delete a.dataset.markoffOriginalHref;
+        delete a.dataset.markoffPatchedHref;
       }
       if (!eligible) return;
       const href = a.getAttribute("href");
@@ -592,7 +596,8 @@
         if (u.searchParams.get(fp.key) === fp.val) return;
         a.dataset.markoffOriginalHref = href;
         u.searchParams.set(fp.key, fp.val);
-        a.setAttribute("href", u.pathname + u.search + u.hash);
+        a.dataset.markoffPatchedHref = u.pathname + u.search + u.hash;
+        a.setAttribute("href", a.dataset.markoffPatchedHref);
       } catch (_) {}
     });
 
@@ -600,6 +605,7 @@
     // the browser builds the request. jaycar's search form does a GET to /search.
     if (!window.__markoffSubmitPatched) {
       document.addEventListener("submit", (e) => {
+        if (!filterEnabled || filterMode !== "toggle") return;
         const form = e.target;
         if (!(form instanceof HTMLFormElement) || form.method?.toLowerCase() !== "get") return;
         try {
@@ -672,7 +678,7 @@
     if (msg.type === "MARKOFF_TOGGLE") {
       filterEnabled = msg.enabled;
       temporarilyShowing = false;
-      filterEnabled ? applyFilter() : (restoreAll(), updateBadge(0, 0));
+      applyFilter();
     }
     if (msg.type === "MARKOFF_MODE") {
       filterMode = msg.mode;
