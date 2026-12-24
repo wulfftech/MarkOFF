@@ -31,7 +31,7 @@
   });
 
   // ── 3. url helpers ────────────────────────────────────────────────────────
-  let lastPathname = location.pathname;
+  let lastPathname = location.pathname + location.search; // same shape urlChanged compares
 
   function isListingPage(pathname = location.pathname) {
     // detailUrlPattern takes priority — if the url matches, it's a product page, not a listing

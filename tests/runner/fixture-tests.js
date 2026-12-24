@@ -113,6 +113,35 @@ test("R4", "turning off puts the site's own filter button back", async () => {
   assert((await attr(page, "#btn", "style")) !== "pointer-events: none;", "button still can't be clicked");
 });
 
+// records whether a card MarkOFF hid ever became visible again
+const flashWatch = `<script>
+  window.flashes = 0;
+  new MutationObserver((ms) => ms.forEach((m) => {
+    if (/markoff-hidden/.test(m.oldValue || "") && !m.target.classList.contains("markoff-hidden")) window.flashes++;
+  })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+</script>`;
+
+test("R6", "a URL with a query is not treated as a navigation", async () => {
+  const page = await open("https://www.bigw.com.au/search?text=a", doc(bigwCard("mp", bigwPill) + flashWatch));
+  await until(() => has(page, "#mp", "markoff-hidden"), "card never hidden");
+  await page.evaluate(() => document.body.appendChild(document.createElement("p")));
+  await sleep(900);
+  assert((await page.evaluate(() => window.flashes)) === 0, "hidden card reappeared without any navigation");
+});
+
+test("R7", "MarkOFF's own badge does not schedule another run", async () => {
+  const page = await open("https://www.bigw.com.au/search", doc(bigwCard("mp", bigwPill)));
+  await until(() => has(page, "#mp", "markoff-hidden"), "card never hidden");
+  await sleep(700);
+  const writes = await page.evaluate(() => new Promise((res) => {
+    let n = 0;
+    const mo = new MutationObserver((ms) => { n += ms.length; });
+    mo.observe(document.getElementById("markoff-count-badge"), { childList: true, characterData: true, subtree: true });
+    setTimeout(() => { mo.disconnect(); res(n); }, 1500);
+  }));
+  assert(writes === 0, `badge rewritten ${writes} times in 1.5s on a static page`);
+});
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");
