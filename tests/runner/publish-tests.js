@@ -89,6 +89,15 @@ test("R12", "--chrome --amo publishes to both", () => {
   assert.ok(uploadsChrome(r) && publishesChrome(r) && uploadsAmo(r), r.requests.join(", "));
 });
 
+// ── R13: a dry run sends nothing to either store ─────────────────────────────
+for (const args of [["--chrome"], ["--amo"], ["--chrome", "--amo"]]) {
+  test("R13", `${args.join(" ")} --dry-run uploads and submits nothing`, () => {
+    const r = run([...args, "--dry-run"]);
+    assert.strictEqual(r.code, 0, r.out);
+    assert.ok(!uploadsChrome(r) && !publishesChrome(r) && !uploadsAmo(r), r.requests.join(", "));
+  });
+}
+
 // ── run ──────────────────────────────────────────────────────────────────────
 let failed = 0;
 for (const { id, name, fn } of tests) {

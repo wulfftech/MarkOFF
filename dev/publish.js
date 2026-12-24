@@ -90,6 +90,9 @@ async function publishChrome(dryRun) {
   const name = chromeItemName(cfg);
   const headers = { Authorization: `Bearer ${await chromeAccessToken(cfg)}` };
 
+  // an upload replaces the item's draft package, so a dry run stops once the sign-in has worked
+  if (dryRun) { console.log("  (dry run — skipping upload)"); return; }
+
   // 1. upload the zip — fails if the manifest version wasn't increased
   console.log(`→ Chrome: uploading v${version} (${(fs.statSync(zip).size / 1024).toFixed(0)} KB)...`);
   const up = await fetch(`${CWS_API}/upload/v2/${name}:upload`, {
@@ -108,8 +111,6 @@ async function publishChrome(dryRun) {
   }
   if (!/SUCCE/.test(state ?? "")) throw new Error(`upload did not succeed: ${state} ${JSON.stringify(upJson).slice(0, 500)}`);
   console.log(`  uploadState: ${state}`);
-
-  if (dryRun) { console.log("  (dry run — skipping publish)"); return; }
 
   // 2. submit for review, using the visibility saved on the listing
   const pub = await fetch(`${CWS_API}/v2/${name}:publish`, {
