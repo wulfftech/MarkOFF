@@ -554,11 +554,37 @@
     return isListingPage(pathname);
   }
 
+  // one redirect per url: a retailer that drops the param again would otherwise reload for ever.
+  // sessionStorage covers the server sending us back, paramSeen covers the page rewriting the
+  // address bar after it loaded
+  const TRIED_KEY = "markoff-param-tried";
+  let paramSeen   = null; // url (param aside) this document has shown filtered
+  let redirecting = null; // url this document is already leaving
+
+  function withoutFilterParam(urlStr = location.href) {
+    const u = new URL(urlStr);
+    u.searchParams.delete(parseFilterParam().key);
+    u.hash = "";
+    return u.toString();
+  }
+
   // returns true when it has started a navigation to the filtered url
   function ensureUrlParam() {
     if (!filterEnabled || filterMode !== "toggle") return false;
     if (!shouldInjectParam()) return false;
-    if (hasFilterParam()) return false;
+    const page = withoutFilterParam();
+    if (redirecting === page) return true;
+    try {
+      const triedKey = `${TRIED_KEY}:${page}`;
+      if (hasFilterParam()) {
+        paramSeen = page;
+        sessionStorage.removeItem(triedKey);
+        return false;
+      }
+      if (paramSeen === page || sessionStorage.getItem(triedKey)) return false; // card hiding takes over
+      sessionStorage.setItem(triedKey, "1");
+    } catch (_) { return false; } // no session storage, no way to stop a loop
+    redirecting = page;
     location.replace(addFilterParam(location.href));
     return true;
   }

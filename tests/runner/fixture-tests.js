@@ -183,6 +183,71 @@ test("R10", "the current retailer's own name is not third party", async () => {
     [[`<p>Sold by Myer</p>`, false], [`<p>Sold by: MYER</p>`, false]]);
 });
 
+const JB = "https://www.jbhifi.com.au/collections/tv";
+const jbCard = `<div data-testid="product-card-content" id="mp"><span data-testid="marketplace-seller_callout_product-card">m</span></div>`;
+
+test("R11", "a retailer that redirects the param away is tried once, then cards are hidden", async () => {
+  const page = await open(JB, (url) => doc(jbCard +
+    (url.searchParams.has("excludeMarketplace") ? `<script>location.replace(location.pathname)</script>` : "")));
+  await sleep(3000);
+  assert(loads.length <= 3, `${loads.length} page loads: reload loop`);
+  await until(() => has(page, "#mp", "markoff-hidden"), "no card hiding after giving up on the param");
+});
+
+test("R11", "a site that rewrites the param out of the address bar is not reloaded", async () => {
+  await open(JB, doc(jbCard + `<script>setTimeout(() => {
+    history.replaceState(null, "", location.pathname);
+    document.body.appendChild(document.createElement("p"));
+  }, 1200)</script>`));
+  await sleep(4000);
+  assert(loads.length === 2, `${loads.length} page loads: ${loads.join(" ")}`);
+});
+
+test("R11", "a later visit to the same URL still gets the param", async () => {
+  const page = await open(JB, doc(jbCard));
+  await until(() => /excludeMarketplace=true/.test(page.url()), "first visit not redirected");
+  await page.goto(JB);
+  await until(() => /excludeMarketplace=true/.test(page.url()), "second visit not redirected");
+});
+
+test("R14", "a GET form goes straight to the filtered URL", async () => {
+  const page = await open("https://www.jbhifi.com.au/", doc(
+    `<form id="f" method="get" action="/collections/all"><input name="q" value="tv"></form>`));
+  await sleep(500);
+  loads = [];
+  await page.evaluate(() => document.getElementById("f").requestSubmit());
+  await until(() => loads.length > 0, "form never submitted");
+  await sleep(800);
+  const u = new URL(loads[0]);
+  assert(u.searchParams.get("excludeMarketplace") === "true" && u.searchParams.get("q") === "tv", `first request was ${loads[0]}`);
+});
+
+test("R14", "a GET form is left alone while MarkOFF is off", async () => {
+  const page = await open("https://www.jbhifi.com.au/", doc(
+    `<form id="f" method="get" action="/collections/all"><input name="q" value="tv"></form>`));
+  await turnOff(page);
+  await sleep(500);
+  loads = [];
+  await page.evaluate(() => document.getElementById("f").requestSubmit());
+  await until(() => loads.length > 0, "form never submitted");
+  assert(loads[0] === "https://www.jbhifi.com.au/collections/all?q=tv", `first request was ${loads[0]}`);
+});
+
+test("R15", "a double-slash path stays on the retailer's host", async () => {
+  const page = await open("https://www.jaycar.com.au/", doc(
+    `<a id="a" href="https://www.jaycar.com.au//evil.example/search">x</a>`));
+  await until(async () => /excludeEa=1/.test(await attr(page, "#a", "href")), "link was never patched");
+  const host = await page.evaluate(() => document.getElementById("a").host);
+  assert(host === "www.jaycar.com.au", `link now goes to ${host}`);
+});
+
+test("R15", "a relative link keeps its path", async () => {
+  const page = await open("https://www.jaycar.com.au/tools/c/1?excludeEa=1", doc(`<a id="a" href="?page=2">2</a>`));
+  await until(async () => /excludeEa=1/.test(await attr(page, "#a", "href")), "link was never patched");
+  const to = await page.evaluate(() => document.getElementById("a").pathname);
+  assert(to === "/tools/c/1", `link now goes to ${to}`);
+});
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");
