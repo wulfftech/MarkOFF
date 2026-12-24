@@ -338,6 +338,69 @@ for (const [what, change, after] of [
   });
 }
 
+const toHighlight = (p) => setMode(p, "highlight");
+const stops = [["turning off", turnOff], ["switching to Highlight", toHighlight]];
+const marked = (page) => page.evaluate(() => window.sameDocument === true);
+const checked = (page) => page.evaluate(() => document.getElementById("n").checked);
+
+// jb's /search switch: remembered by the site for the tab, the way a sticky filter is
+const jbSwitch = doc(`<div class="Switch_switchContainer__a"><label>Exclude Marketplace products</label>
+  <label><input type="checkbox" id="n"></label></div>
+  <script>
+    const n = document.getElementById("n");
+    n.checked = sessionStorage.getItem("site-filter") === "1";
+    n.addEventListener("change", () => sessionStorage.setItem("site-filter", n.checked ? "1" : "0"));
+  </script>`);
+const JBSEARCH = "https://www.jbhifi.com.au/search?query=x";
+
+for (const [what, stop] of stops) {
+  test("R5", `${what} reloads without the filter param`, async () => {
+    const page = await open("https://www.jaycar.com.au/tools/c/1", doc(""));
+    await until(() => /excludeEa=1/.test(page.url()), "param never added");
+    await until(() => page.evaluate(() => !!document.getElementById("markoff-styles")), "no content script");
+    await page.evaluate(() => { window.sameDocument = true; });
+    await stop(page);
+    await until(async () => !/excludeEa/.test(page.url()) && !(await marked(page)), `still on ${page.url()} or not reloaded`);
+    await sleep(700);
+    assert(!/excludeEa/.test(page.url()), `param came back: ${page.url()}`);
+  });
+
+  test("R5", `${what} switches back a native filter MarkOFF clicked`, async () => {
+    const page = await open(JBSEARCH, jbSwitch);
+    await until(() => checked(page), "filter never clicked");
+    await stop(page);
+    await until(async () => !(await checked(page)), "native filter still on");
+  });
+
+  test("R5", `${what} still finds the filter after the site reloads with it on`, async () => {
+    const page = await open(JBSEARCH, jbSwitch);
+    await until(() => checked(page), "filter never clicked");
+    await page.reload();
+    await sleep(700);
+    await stop(page);
+    await until(async () => !(await checked(page)), "native filter still on");
+  });
+}
+
+test("R5", "a native filter the shopper switched on stays on", async () => {
+  const page = await open(JBSEARCH, jbSwitch.replace(`sessionStorage.getItem("site-filter") === "1"`, "true"));
+  await sleep(700);
+  await turnOff(page);
+  await sleep(900);
+  assert(await checked(page), "MarkOFF switched off a filter it never switched on");
+});
+
+test("R5", "turning back on adds the param again", async () => {
+  const page = await open("https://www.jaycar.com.au/tools/c/1", doc(""));
+  await until(() => /excludeEa=1/.test(page.url()), "param never added");
+  await sleep(500);
+  await turnOff(page);
+  await until(() => !/excludeEa/.test(page.url()), "param never removed");
+  await sleep(700);
+  await turnOn(page);
+  await until(() => /excludeEa=1/.test(page.url()), "param not added again");
+});
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");

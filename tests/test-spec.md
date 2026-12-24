@@ -415,7 +415,7 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 ### A-61 Jaycar — param stripped when switching to highlight mode
 - **Site:** jaycar.com.au
 - **Page:** /search with ?excludeEa=1
-- **Assertion:** switching to highlight mode removes param (history.replaceState)
+- **Assertion:** switching to highlight mode, or off, reloads the page without the param
 - **Status:** ✅ Verified 2026-12-13 against a stand-in page served at jaycar.com.au/search, with the real extension: switching to highlight removes the param and puts the site's own button contents back, switching to Remove adds both again. Not repeated on the live site, where Forter blocks automation
 
 ---

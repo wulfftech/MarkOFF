@@ -80,6 +80,8 @@
     // runs in every state: when not filtering it puts the site's own links back
     patchOutboundNavigation();
 
+    if (!filterEnabled || filterMode !== "toggle") unclickNativeFilterButton();
+
     if (!filterEnabled) {
       restoreAll();
       brandFilterButton(); // not eligible while off, so this restores the site's button
@@ -197,13 +199,13 @@
     ? new RegExp(site.filterButtonText, "i")
     : /hide everyday market|exclude marketplace|marketplace items/i;
 
-  // returns true if the button was found and activated
-  // returns false if not found on this page (caller falls through to card hiding)
-  function clickNativeFilterButton() {
-    if (nativeFilterActive) return true; // already clicked it, don't click again
+  // set when markoff did the clicking, so stopping undoes only that. kept in sessionStorage
+  // because the click often navigates or reloads
+  const CLICKED_KEY = "markoff-clicked-filter";
 
+  function findNativeFilterButton() {
     const candidates = Array.from(document.querySelectorAll(site.filterButton));
-    const target = candidates.find(el => {
+    return candidates.find(el => {
       // checkboxes need their label text checked, not the input's own text
       // jb hi-fi nests the input in an empty slider <label>, with the real label beside it —
       // climb to the first ancestor that has any text
@@ -221,17 +223,39 @@
       return FILTER_BTN_TEXT_RE.test(el.textContent);
     });
 
+  }
+
+  const isOn = (el) => el.type === "checkbox"
+    ? el.checked
+    : el.getAttribute("aria-checked") === "true" || el.getAttribute("aria-pressed") === "true";
+
+  // returns true if the button was found and activated
+  // returns false if not found on this page (caller falls through to card hiding)
+  function clickNativeFilterButton() {
+    if (nativeFilterActive) return true; // already clicked it, don't click again
+
+    const target = findNativeFilterButton();
     if (!target) return false;
 
     // check if the filter is already active before clicking
-    const alreadyOn =
-      target.type === "checkbox"                     ? target.checked :
-      target.getAttribute("aria-checked") === "true" ? true :
-      target.getAttribute("aria-pressed") === "true" ? true : false;
-
-    if (!alreadyOn) target.click();
+    if (!isOn(target)) {
+      try { sessionStorage.setItem(CLICKED_KEY, "1"); } catch (_) {}
+      target.click();
+    }
     nativeFilterActive = true;
     return true;
+  }
+
+  // puts the site's filter back, if markoff was the one who switched it on
+  function unclickNativeFilterButton() {
+    if (!site.filterButton) return;
+    try {
+      if (!sessionStorage.getItem(CLICKED_KEY)) return;
+      const target = findNativeFilterButton();
+      if (!target) return; // not on this page — the next one that has it will do
+      sessionStorage.removeItem(CLICKED_KEY);
+      if (isOn(target)) target.click();
+    } catch (_) {}
   }
 
   // ── 4d. brand the native filter button ────────────────────────────────────
@@ -756,23 +780,22 @@
   // the popup writes synced storage and every open retailer tab hears it, so none needs a reload
   function onPrefs(prefs) {
     const wasEnabled = filterEnabled, wasMode = filterMode;
+    const wasFiltering = wasEnabled && wasMode === "toggle";
     readPrefs(prefs);
     if (filterEnabled === wasEnabled && filterMode === wasMode) return;
     nativeFilterActive = false;
     // applyFilter() bails while peeking, so a change mid-peek would otherwise do nothing
     temporarilyShowing = false;
-    // switching away from toggle mode — strip the url param so server returns unfiltered results
-    if (filterMode !== "toggle" && site.filterUrlParam) {
-      try {
-        const fp = parseFilterParam();
-        const u = new URL(location.href);
-        if (fp && u.searchParams.has(fp.key)) {
-          u.searchParams.delete(fp.key);
-          history.replaceState(null, "", u.toString());
-        }
-      } catch (_) {}
-    }
     restoreAll();
+    // off or highlight, on results the server filtered: only loading the unfiltered url
+    // brings the marketplace items back
+    const stopped = wasFiltering && !(filterEnabled && filterMode === "toggle");
+    if (stopped && shouldInjectParam() && hasFilterParam()) {
+      const u = new URL(location.href);
+      u.searchParams.delete(parseFilterParam().key);
+      location.replace(u.toString());
+      return;
+    }
     applyFilter();
   }
 
