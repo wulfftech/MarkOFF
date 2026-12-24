@@ -86,10 +86,17 @@ check("manifest.json matches cover all active domains", () => {
   const src = fs.readFileSync(path.join(ROOT, "sites.js"), "utf8");
   const arrSrc = src.match(/const MARKOFF_SITES = (\[[\s\S]*\]);/)[1];
   const sites = eval(arrSrc);
-  const manifestDomains = m.content_scripts[0].matches.map(u => u.replace("*://*.", "").replace("/*", ""));
-  const activeDomains = sites.filter(s => s.active !== false).map(s => s.domain);
-  const missing = activeDomains.filter(d => !manifestDomains.includes(d));
+  const matches = m.content_scripts[0].matches;
+  const wanted = sites.filter(s => s.active !== false).flatMap(s => [`https://www.${s.domain}/*`, `https://${s.domain}/*`]);
+  const missing = wanted.filter(u => !matches.includes(u));
   return { pass: missing.length === 0, detail: missing.length ? missing.join(", ") : "all covered" };
+});
+
+// https and the shop's own hosts only, so the script stays off account and other subdomains
+check("manifest.json matches nothing wider than the shop hosts", () => {
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
+  const wide = m.content_scripts[0].matches.filter(u => !/^https:\/\/[^*/]+\/\*$/.test(u));
+  return { pass: wide.length === 0, detail: wide.length ? wide.join(", ") : "none" };
 });
 
 check("detailUrlPattern is valid regex where present", () => {

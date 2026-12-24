@@ -479,6 +479,29 @@ test("R23", "the popup only names a shop for its own host", async () => {
   assert(!wrong.length, wrong.join("; "));
 });
 
+test("R23", "the content script runs on each shop's https hosts and nowhere else", async () => {
+  const src = fs.readFileSync(path.join(ROOT, "sites.js"), "utf8");
+  const shops = eval(src.match(/const MARKOFF_SITES = (\[[\s\S]*\]);/)[1]).filter((s) => s.active !== false);
+  serve = () => doc("");
+  const runs = async (url) => {
+    const page = await ctx.newPage();
+    await page.goto(url);
+    await sleep(1500);
+    const injected = await page.evaluate(() => !!document.getElementById("markoff-styles"));
+    const final = page.url();
+    await page.close();
+    assert(new URL(final).protocol === new URL(url).protocol, `${url} became ${final}`);
+    return injected;
+  };
+  const cases = shops.flatMap(({ domain }) => [
+    [`https://www.${domain}/`, true], [`https://${domain}/`, true],
+    [`https://account.${domain}/`, false], [`http://www.${domain}/`, false],
+  ]);
+  const got = await Promise.all(cases.map(([url]) => runs(url)));
+  const wrong = cases.flatMap(([url, want], i) => (got[i] === want ? [] : [`${want ? "missing on" : "runs on"} ${url}`]));
+  assert(!wrong.length, `${wrong.length} wrong: ${wrong.slice(0, 4).join("; ")}`);
+});
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");

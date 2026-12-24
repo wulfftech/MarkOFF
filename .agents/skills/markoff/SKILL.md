@@ -64,7 +64,7 @@ Big W, Kmart product pages and Jaycar block automation, so check those by hand. 
 
 ## Workflows
 1. **Broken site**: open a listing page with marketplace items → run `dev/devtools-probe.js` → update card/badge/detail selectors in `sites.js` → set `inspected: true` after verifying → reload extension → confirm on live site. Record findings in `dev/selector-notes.md`.
-2. **New retailer**: add config object in `sites.js`, add domain to `manifest.json` matches, probe selectors, verify listing vs detail behavior.
+2. **New retailer**: add config object in `sites.js`, add `https://www.<domain>/*` and `https://<domain>/*` to `manifest.json` matches, probe selectors, verify listing vs detail behavior.
 3. **Release**: bump `version` in `manifest.json` → `node dev/build.js` (zips land in `dist/`, which is committed) → `node dev/publish.js --chrome --amo` (name one store or both; `--list` for a read-only status check) → commit → push. Credentials are in gitignored files under `dev/`, see `dev/publish.config.example.json`. The publish script doesn't send the long store descriptions. They come from `dev/store-listing.md`.
 
 ## Pitfalls
