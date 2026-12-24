@@ -222,7 +222,6 @@
       }
       return FILTER_BTN_TEXT_RE.test(el.textContent);
     });
-
   }
 
   const isOn = (el) => el.type === "checkbox"
