@@ -594,7 +594,7 @@
   // listing page renders unfiltered results first, then location.replace()s —
   // a visible reload flash. instead, rewrite the navigation *before* it happens:
   //   - link hrefs get the param patched in, so the browser requests the filtered url directly
-  //   - form submissions get the param added to the action url at capture phase
+  //   - GET form submissions get the param added as a hidden field at capture phase
   //   - spa navigations are picked up in watchNavigation() and get the param on the rerun
   // the only remaining redirect is a typed/bookmarked url without the param —
   // unavoidable without a network-level redirect (declarativeNetRequest can't
@@ -633,20 +633,27 @@
       } catch (_) {}
     });
 
-    // capture-phase submit listener — adds the param to the form action before
-    // the browser builds the request. jaycar's search form does a GET to /search.
+    // capture-phase submit listener — adds the param as a field before the browser
+    // builds the request (a GET submission replaces the action's query with the fields,
+    // so the action can't carry it). jaycar's search form does a GET to /search.
     if (!window.__markoffSubmitPatched) {
       document.addEventListener("submit", (e) => {
-        if (!filterEnabled || filterMode !== "toggle") return;
         const form = e.target;
-        if (!(form instanceof HTMLFormElement) || form.method?.toLowerCase() !== "get") return;
+        if (!(form instanceof HTMLFormElement)) return;
+        // drop the field from an earlier submit — a form the site handles itself stays in the page
+        form.querySelector("input[data-markoff-param]")?.remove();
+        if (!filterEnabled || filterMode !== "toggle" || form.method?.toLowerCase() !== "get") return;
         try {
           const u = new URL(form.action || location.href, location.origin);
           if (u.origin !== location.origin || !shouldInjectParam(u.pathname)) return;
-          if (u.searchParams.get(parseFilterParam().key) !== parseFilterParam().val) {
-            u.searchParams.set(parseFilterParam().key, parseFilterParam().val);
-            form.action = u.toString();
-          }
+          const { key, val } = parseFilterParam();
+          if (form.elements.namedItem(key)) return; // the site's form already carries it
+          const field = document.createElement("input");
+          field.type = "hidden";
+          field.name = key;
+          field.value = val;
+          field.setAttribute("data-markoff-param", "");
+          form.appendChild(field);
         } catch (_) {}
       }, true);
       window.__markoffSubmitPatched = true;
