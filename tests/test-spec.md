@@ -7,6 +7,8 @@ Status key: `✅` verified live | `❌` fails live | `⚠️` needs re-verificat
 
 Live runs: `tests/runner/live-extension-tests.js` (Playwright Chromium with the unpacked extension). Results in `tests/results/`.
 
+Stand-in runs: `tests/runner/fixture-tests.js` (the same extension in headless Chromium, stand-in pages at retailer URLs, no network). Covers the filter engine's behaviour; it says nothing about whether a selector still matches a live site.
+
 ---
 
 ## Category A — Per-retailer filtering (tests A-01 → A-70)
@@ -415,8 +417,8 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 ### A-61 Jaycar — param stripped when switching to highlight mode
 - **Site:** jaycar.com.au
 - **Page:** /search with ?excludeEa=1
-- **Assertion:** switching to highlight mode, or off, reloads the page without the param
-- **Status:** ✅ Verified 2026-12-13 against a stand-in page served at jaycar.com.au/search, with the real extension: switching to highlight removes the param and puts the site's own button contents back, switching to Remove adds both again. Not repeated on the live site, where Forter blocks automation
+- **Assertion:** switching to highlight mode, or off, reloads the page without the param and leaves the site's own button contents
+- **Status:** ✅ Verified 2026-12-24 on a stand-in page (`fixture-tests.js`); not re-run live
 
 ---
 
@@ -620,8 +622,8 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Status:** ✅ Verified (v1.1.2)
 
 ### C-05 — Global toggle off disables all filtering
-- **Assertion:** `chrome.storage.sync.get("globalEnabled") === false` → restoreAll(), no hiding
-- **Status:** ✅ Verified (live run 2026-11-07, `live-extension-tests.js`: globalEnabled=false → 0 hidden after reload; MARKOFF_TOGGLE off/on → 0 / 57 hidden)
+- **Assertion:** `globalEnabled === false` → nothing hidden, on load and on a live change
+- **Status:** ✅ Verified 2026-12-24 on a stand-in page (`fixture-tests.js`); not re-run live
 
 ### C-06 — Per-site toggle off disables filtering for that site
 - **Assertion:** `site_<id> === false` → filterEnabled = false for that site only
@@ -656,8 +658,8 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Status:** ✅ Verified (live run 2026-11-07, `live-extension-tests.js`: 1,730 links patched on a JB /collections page)
 
 ### C-14 — Form GET submission gets param added
-- **Assertion:** capture-phase submit listener adds param to form.action
-- **Status:** ✅ Verified (live run 2026-11-07, `live-extension-tests.js`: GET form to /collections/… submitted with excludeMarketplace=true appended)
+- **Assertion:** capture-phase submit listener adds the param as a hidden field; the first request URL carries it
+- **Status:** ✅ Verified 2026-12-24 on a stand-in page (`fixture-tests.js`); not re-run live
 
 ### C-15 — Detail warning anchor prefers visible element (offsetParent)
 - **Assertion:** candidates.filter(el => el.offsetParent !== null) || candidates[0]
@@ -668,8 +670,8 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Status:** ✅ Verified (fixed in filter.js and re-verified live 2026-11-07) — 0 re-insertions in 3s on Bunnings, JB Hi-Fi, Harvey Norman, Myer and Kogan PDPs. `showDetailWarning()` leaves a banner that already sits before the same anchor, and the MutationObserver ignores markoff's own nodes
 
 ### C-17 — Mode switch while peeking takes effect
-- **Assertion:** sending MARKOFF_MODE "highlight" while peeking clears dimmed cards and highlights marketplace cards
-- **Status:** ✅ Verified (fixed in filter.js and re-verified live 2026-11-07) — MARKOFF_MODE and MARKOFF_TOGGLE reset `temporarilyShowing`; highlight mid-peek gives 57 highlighted, 0 dimmed
+- **Assertion:** setting `filterMode` to highlight while peeking clears dimmed cards and highlights marketplace cards
+- **Status:** ✅ Verified (live 2026-11-07). Settings have reached tabs through `storage.onChanged` since 2026-12-24; not re-run live
 
 ---
 
@@ -691,9 +693,9 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Assertion:** storage.get("globalEnabled") matches toggle state
 - **Status:** ✅ Verified (live 2026-11-07)
 
-### D-05 — Filter mode persists and broadcasts MARKOFF_MODE
-- **Assertion:** storage.get("filterMode"); content script receives message
-- **Status:** ✅ Verified (live 2026-11-07: storage updates; MARKOFF_MODE delivery covered by A-04/C-07)
+### D-05 — Filter mode persists and reaches open tabs
+- **Assertion:** storage.get("filterMode"); every open retailer tab follows it through `storage.onChanged`
+- **Status:** ✅ Verified 2026-12-24 on a stand-in page (`fixture-tests.js`); not re-run live
 
 ### D-06 — About panel shows correct version from manifest
 - **Assertion:** chrome.runtime.getManifest().version matches manifest.json

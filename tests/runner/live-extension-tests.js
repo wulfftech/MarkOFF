@@ -145,13 +145,6 @@ const consoleErrors = [];
 async function setPrefs(p) {
   await sw.evaluate((p) => chrome.storage.sync.set(p), p);
 }
-async function sendToActive(msg) {
-  return sw.evaluate(async (msg) => {
-    const tabs = await chrome.tabs.query({});
-    for (const t of tabs) { try { await chrome.tabs.sendMessage(t.id, msg); } catch {} }
-    return tabs.length;
-  }, msg);
-}
 
 async function open(page, url, settle = 7000) {
   try {
@@ -234,23 +227,21 @@ suites.bigw = async (page) => {
     await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(4000);
     await page.evaluate(() => document.getElementById("markoff-count-badge")?.click());
     await page.waitForTimeout(400);
-    await sendToActive({ type: "MARKOFF_MODE", mode: "highlight" });
-    await page.waitForTimeout(900);
+    await setPrefs({ filterMode: "highlight" });
+    await page.waitForTimeout(3000); // a native switch being clicked back can re-render the grid
     const pm = await snapshot(page, s);
     rec("C-07b", pm.highlighted > 0 && pm.dimmed === 0, `mode→highlight while peeking: highlighted=${pm.highlighted} dimmed=${pm.dimmed} badge="${pm.badgeText}"`);
-    await sendToActive({ type: "MARKOFF_MODE", mode: "toggle" });
+    await setPrefs({ filterMode: "toggle" });
     await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(4000);
   }
 
   // highlight mode (A-04, C-07)
   await setPrefs({ filterMode: "highlight" });
-  await sendToActive({ type: "MARKOFF_MODE", mode: "highlight" });
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(3000);
   const h = await snapshot(page, s);
   rec("A-04", h.hidden === 0 && h.highlighted === h.badgedCards && h.highlighted > 0, `highlight: highlighted=${h.highlighted} badged=${h.badgedCards} hidden=${h.hidden} badge="${h.badgeText}"`);
   await setPrefs({ filterMode: "toggle" });
-  await sendToActive({ type: "MARKOFF_MODE", mode: "toggle" });
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(3000);
   const t = await snapshot(page, s);
   rec("C-07", t.highlighted === 0 && t.hidden === t.badgedCards, `back to toggle: hidden=${t.hidden} highlighted=${t.highlighted}`);
 
@@ -264,15 +255,15 @@ suites.bigw = async (page) => {
   await setPrefs({ site_bigw: true });
   rec("C-05", g.hidden === 0 && !g.badgeText, `globalEnabled=false: hidden=${g.hidden}, badge=${g.badgeText}`);
   rec("C-06", ps.hidden === 0 && !ps.badgeText, `site_bigw=false: hidden=${ps.hidden}, badge=${ps.badgeText}`);
-  // live message toggle
+  // live toggle, no reload from us
   await page.reload({ waitUntil: "domcontentloaded" }); await page.waitForTimeout(4000);
-  await sendToActive({ type: "MARKOFF_TOGGLE", enabled: false });
-  await page.waitForTimeout(500);
+  await setPrefs({ globalEnabled: false });
+  await page.waitForTimeout(3000);
   const off = await snapshot(page, s);
-  await sendToActive({ type: "MARKOFF_TOGGLE", enabled: true });
-  await page.waitForTimeout(500);
+  await setPrefs({ globalEnabled: true });
+  await page.waitForTimeout(3000);
   const on = await snapshot(page, s);
-  rec("C-05b", off.hidden === 0 && on.hidden === on.badgedCards, `MARKOFF_TOGGLE off→hidden=${off.hidden}, on→hidden=${on.hidden}/${on.badgedCards}`);
+  rec("C-05b", off.hidden === 0 && on.hidden === on.badgedCards, `live toggle off→hidden=${off.hidden}, on→hidden=${on.hidden}/${on.badgedCards}`);
 
   // first-party category (/search?text=lego redirects to /toys/lego/c/…) — no false positives
   await open(page, "https://www.bigw.com.au/search?text=lego");
@@ -317,9 +308,13 @@ suites.woolworths = async (page) => {
   const third = sellers.filter((x) => !/woolworths/i.test(x.seller));
   rec("A-09", sn.cards > 0, `tiles=${sn.cards}, with shadowRoot=${shadow.filter((x) => x.shadow).length}`);
   rec("A-10", sellers.length > 0 ? true : (/isHideEverydayMarketProducts/.test(sn.url) ? null : false), `tiles with .seller-name=${sellers.length}: ${[...new Set(sellers.map((x) => x.seller))].slice(0, 6).join(", ")}`);
-  rec("A-13", third.every((x) => x.hidden), `3P seller tiles hidden ${third.filter((x) => x.hidden).length}/${third.length}; total hidden=${sn.hidden}`);
+  rec("A-13", third.length ? third.every((x) => x.hidden) : null, `3P seller tiles hidden ${third.filter((x) => x.hidden).length}/${third.length}; total hidden=${sn.hidden}`);
+  // a rerun must not click the chip again, which would switch the server filter back off
+  await page.evaluate(() => document.body.appendChild(document.createElement("div")));
+  await page.waitForTimeout(1500);
   const chip = await page.evaluate(() => { const c = document.querySelector("[class*='chip-toggle']"); return c ? { text: c.textContent.trim(), pressed: c.getAttribute("aria-pressed") } : null; });
-  rec("A-14", true, `native chip after filter: ${JSON.stringify(chip)}; url=${sn.url.includes("isHideEverydayMarketProducts") ? "has server filter" : "no server filter"}`);
+  const stillOn = /isHideEverydayMarketProducts=true/.test(page.url());
+  rec("A-14", chip ? stillOn : null, `native chip after a rerun: ${JSON.stringify(chip)}; url=${stillOn ? "has server filter" : "no server filter"}`);
   await open(page, "https://www.woolworths.com.au/shop/specials", 6000);
   sn = await snapshot(page, s);
   rec("A-63", !blocked(sn) && sn.styles, `/shop/specials loaded, styles=${sn.styles}, cards=${sn.cards}, hidden=${sn.hidden}`);
@@ -380,14 +375,17 @@ suites.jbhifi = async (page) => {
   rec("A-34", toggle?.checked === true, `/collections native toggle ${toggle ? `found, checked=${toggle.checked}` : "not found"}`);
   rec("A-jb-cards", sn.badgedCards === 0, `MP cards remaining after server filter: ${sn.badgedCards}/${sn.cards}`);
   // C-14: GET form submit to an eligible path picks up the param
+  const submitted = page.waitForRequest((r) => r.isNavigationRequest() && r.frame() === page.mainFrame(), { timeout: 10000 })
+    .then((r) => r.url(), () => "");
   await page.evaluate(() => {
     const f = document.createElement("form");
     f.method = "get"; f.action = "/collections/headphones-speakers-audio";
     const i = document.createElement("input"); i.name = "markoff_form"; i.value = "1"; f.appendChild(i);
     document.body.appendChild(f); f.requestSubmit();
   });
+  const first = await submitted;
+  rec("C-14", /excludeMarketplace=true/.test(first), `first request after submit: ${first}`);
   await page.waitForTimeout(5000);
-  rec("C-14", /excludeMarketplace=true/.test(page.url()), `form-submitted url ${page.url()}`);
 
   // /search: no redirect from us — the native toggle gets clicked and jb adds the param itself
   const loads = [];
@@ -410,7 +408,7 @@ suites.jbhifi = async (page) => {
   await open(page, "https://www.jbhifi.com.au/collections/marketplace-all-products", 7000);
   sn = await snapshot(page, s);
   const mp = (await anyLinks(page, "^/products/", 4));
-  rec("A-jb-mpcoll", true, `marketplace-all-products with param: cards=${sn.cards} url=${sn.url}`);
+  rec("A-jb-mpcoll", blocked(sn) ? null : /excludeMarketplace=true/.test(sn.url) && sn.styles && sn.badgedCards === 0, `marketplace-all-products with param: cards=${sn.cards} url=${sn.url}`);
 
   await detailPair(page, s, searchLinks.mp.concat(["https://www.jbhifi.com.au/products/koolatron-retro-mini-fridge-4l-black"]), searchLinks.fp, "A-32", "A-jb-1p");
 };
@@ -511,11 +509,13 @@ suites.jaycar = async (page) => {
   const branded = await page.evaluate(() => Array.from(document.querySelectorAll("[data-markoff-branded]")).map((b) => b.textContent.trim()));
   rec("A-58", branded.some((t) => /hidden/i.test(t)), `branded buttons: ${JSON.stringify(branded)}`);
   await setPrefs({ filterMode: "highlight" });
-  await sendToActive({ type: "MARKOFF_MODE", mode: "highlight" });
-  await page.waitForTimeout(1200);
+  // markoff reloads the page without the param
+  await page.waitForURL((u) => !u.searchParams.has("excludeEa"), { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(4000);
   const h = await page.evaluate(() => ({ url: location.href, branded: document.querySelectorAll("[data-markoff-branded]").length }));
   rec("A-61", !/excludeEa/.test(h.url) && h.branded === 0, `after highlight: url=${h.url} branded=${h.branded}`);
   await setPrefs({ filterMode: "toggle" });
+  await page.waitForTimeout(3000); // the open tab redirects back to the filtered url
   await open(page, "https://www.jaycar.com.au/search?text=arduino", 6000);
   sn = await snapshot(page, s);
   rec("A-60", /excludeEa=1/.test(sn.url), `/search url ${sn.url}`);
@@ -529,7 +529,6 @@ suites.babybunting = async (page) => {
   rec("B-03", sn.badgedCards > 0 && sn.badgedCards < sn.cards && sn.hidden === sn.badgedCards, `${sn.path} cards=${sn.cards} badged=${sn.badgedCards} hidden=${sn.hidden}`);
   const links = await cardLinks(page, s, "^/product/");
   await setPrefs({ filterMode: "highlight" });
-  await sendToActive({ type: "MARKOFF_MODE", mode: "highlight" });
   await page.waitForTimeout(900);
   const h = await snapshot(page, s);
   rec("B-13", h.hidden === 0 && h.highlighted > 0 && h.highlighted === h.badgedCards, `highlight: highlighted=${h.highlighted} badged=${h.badgedCards} hidden=${h.hidden}`);

@@ -39,6 +39,9 @@ Tests (no package.json, no linter):
 # Offline checks of sites.js, manifest.json and the built zips
 node tests/runner/static-checks.js
 
+# filter.js behaviour on stand-in pages, no network. Same playwright-core and CHROMIUM as below
+node tests/runner/fixture-tests.js
+
 # Live sites, in Chromium with the extension loaded. Needs playwright-core on NODE_PATH and CHROMIUM=<path to chrome.exe>
 # Suite names are optional (default: all). SHOTS=<dir> saves a picture of each warning banner
 node tests/runner/live-extension-tests.js kmart jbhifi
