@@ -8,7 +8,7 @@
 
 * This is a Chrome/Edge extension that hides or labels third-party marketplace items on Australian retail websites automatically, so you're not sitting there clicking around like an idiot before you hand over your credit card.
 
-* **Remove** mode hides marketplace items outright, or auto-clicks the site's own filter where one exists. **Highlight** mode marks them with a purple outline — still there, clearly flagged.
+* **Remove** mode hides marketplace items outright, or auto-clicks the site's own filter where one exists. **Highlight** mode marks them with a purple outline - still there, clearly flagged.
 
 * Detail page warnings on product pages for marketplace sellers. theres no backend or account and no data collected. Just less marketplace bullshittery when you just want to see if bunnings has that thing you don't need or if you need to hit up aliexpress.
 
@@ -16,8 +16,8 @@
 
 ## Screenshots
 
-![Popup — Filter tab](screenshots/popup.png)
-![Big W — marketplace items hidden](screenshots/bigw-filtered.png)
+![Popup - Filter tab](screenshots/popup.png)
+![Big W - marketplace items hidden](screenshots/bigw-filtered.png)
 
 ---
 
@@ -33,7 +33,7 @@
 | Harvey Norman (Customer Direct) | `ONLINE ONLY` flag on listing cards, detail page warning |
 | Myer (Myer Market) | Detail page warning (listing pages don't expose seller identity) |
 | Kogan | Detail page warning with own-seller suppression |
-| THE ICONIC | Currently unverified — seller identity hidden client-side |
+| THE ICONIC | Currently unverified - seller identity hidden client-side |
 | Jaycar | URL param `?excludeEa=1` (Extended Assortment) on search + category pages |
 | Chemist Warehouse | `Online only` badge or `MP-` product image on cards, detail page warning |
 | Baby Bunting | `Marketplace` pill on product cards, detail page warning |
@@ -56,7 +56,7 @@
 
 ## How Selectors Are Maintained
 
-Each supported site has an entry in `sites.js` with CSS selectors for its marketplace badge. Retailers like to think their frontend is unique. It's not — it's just patterns. When they update it anyway (and they will), this is the only file that needs updating.
+Each supported site has an entry in `sites.js` with CSS selectors for its marketplace badge. Retailers like to think their frontend is unique. It's all patterns. When they update it anyway (and they will), this is the only file that needs updating.
 
 `dev/devtools-probe.js` is a self-contained script you can paste into any retailer's console to help discover new selectors. Run it on a search/browse page that contains marketplace items.
 
@@ -79,7 +79,7 @@ icons/                icon assets
 
 ## Notes
 
-* Retailers update their shit constantly. If filtering breaks on a site, it's a selector — find the new one with the devtools probe, update `sites.js`, set `inspected: true`, done. That's basically programming.
+* Retailers update their shit constantly. If filtering breaks on a site, it's a selector - find the new one with the devtools probe, update `sites.js`, set `inspected: true`, done. That's basically programming.
 
 * Harvey Norman uses "ONLINE ONLY" as the listing-page signal for Customer Direct items. Real transparent of them. Put the item on clearance and the flag says "Clearance" instead, so some slip through listings. The product page still warns you.
 
