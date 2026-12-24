@@ -24,7 +24,7 @@ async function init() {
   const hostname = tab?.url ? new URL(tab.url).hostname : "";
 
   activeSite = window.MARKOFF_SITES?.find(
-    (s) => s.active !== false && hostname.endsWith(s.domain)
+    (s) => s.active !== false && (hostname === s.domain || hostname.endsWith(`.${s.domain}`))
   ) ?? null;
 
   const activeSites = window.MARKOFF_SITES.filter((s) => s.active !== false);

@@ -465,6 +465,20 @@ test("R2", "the popup loads and saves on Firefox, where chrome.* returns no prom
   assert(!page.errors.length, page.errors[0]);
 });
 
+test("R23", "the popup only names a shop for its own host", async () => {
+  const wrong = [];
+  for (const [url, name] of [
+    ["https://www.kogan.com/au/", "Kogan"], ["https://kogan.com/", "Kogan"],
+    ["https://notkogan.com/", null], ["https://notbigw.com.au/search", null],
+  ]) {
+    const page = await openPopup(url);
+    const got = await page.evaluate(() => document.getElementById("currentSiteSection").hidden ? null : document.getElementById("currentSiteName").textContent);
+    if (got !== name) wrong.push(`${new URL(url).host} shows ${got}`);
+    await page.close();
+  }
+  assert(!wrong.length, wrong.join("; "));
+});
+
 // ── harness ────────────────────────────────────────────────────────────────
 (async () => {
   if (!CHROMIUM) throw new Error("set CHROMIUM to a Playwright chromium chrome.exe");

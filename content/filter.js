@@ -14,7 +14,7 @@
   // ── 1. work out which site we're on ───────────────────────────────────────
   // if the domain doesn't match anything in sites.js, bail out immediately
   const site = window.MARKOFF_SITES?.find((s) =>
-    s.active !== false && location.hostname.endsWith(s.domain)
+    s.active !== false && (location.hostname === s.domain || location.hostname.endsWith(`.${s.domain}`))
   );
   if (!site) return;
 
