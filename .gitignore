@@ -1,3 +1,9 @@
 .claude
 dev/publish.config.json
 dev/chrome-service-account.json
+
+# Agent and dev-process docs stay local.
+AGENTS.md
+CLAUDE.md
+TLDR.md
+.agents/
