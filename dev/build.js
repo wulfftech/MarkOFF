@@ -8,6 +8,7 @@ const path = require("path");
 const ROOT    = path.resolve(__dirname, "..");
 const DIST    = path.join(ROOT, "dist");
 const SOURCES = [
+  "LICENSE",
   "manifest.json",
   "background.js",
   "sites.js",

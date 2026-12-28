@@ -92,3 +92,9 @@ icons/                icon assets
 ## Contributing
 
 Open an issue or PR. If a retailer has changed their shit and filtering is broken, the most useful thing is the selector you found with the devtools probe and which page you were on.
+
+---
+
+## Licence
+
+GPL-3.0-only. See [LICENSE](LICENSE). The tag icon drawn in `content/filter.js` is from Feather (MIT).
