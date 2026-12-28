@@ -71,6 +71,7 @@ content/filter.js     injected into retailer pages, does the actual work
 popup/                extension popup (filter settings, help, about)
 background.js         service worker, empty for now
 dev/                  devtools probe, icon generator, store listing copy
+tests/shop-check/     headless check that each shop still shows marketplace items
 icons/                icon assets
 ```
 

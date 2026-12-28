@@ -1,0 +1,12 @@
+{
+  "name": "markoff-shop-check",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "check": "node check.js",
+    "test": "node --test classify.test.js && node fixtures.test.js"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}
