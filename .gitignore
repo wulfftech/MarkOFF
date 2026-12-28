@@ -2,6 +2,12 @@
 dev/publish.config.json
 dev/chrome-service-account.json
 
+# Built packages go on GitHub releases, not in the repo.
+dist/
+*.zip
+
+node_modules/
+
 # Agent and dev-process docs stay local.
 AGENTS.md
 CLAUDE.md

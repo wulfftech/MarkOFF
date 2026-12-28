@@ -1,10 +1,13 @@
-// Publishes dist zips to Chrome Web Store + AMO.
-// Run: node dev/publish.js [--chrome] [--amo] [--dry-run] | --list
-// No dependencies beyond Node built-ins.
+// Publishes dist zips to Chrome Web Store + AMO, and attaches them to a GitHub release.
+// Run: node dev/publish.js [--chrome] [--amo] [--github] [--dry-run] | --list
+// Release steps: bump the version, commit, push, "node dev/build.js", then run this.
+// dist/ is ignored by git: the GitHub release is where the packages are kept.
+// No dependencies beyond Node built-ins. --github needs the gh CLI, signed in.
 // Credentials live in dev/publish.config.json (gitignored) — see publish.config.example.json.
 
 const fs   = require("fs");
 const path = require("path");
+const childProcess = require("child_process");
 const crypto = require("crypto");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -191,6 +194,24 @@ async function publishAmo(dryRun) {
   console.log(`✓ AMO: v${version} submitted for review`);
 }
 
+// ── GitHub release ───────────────────────────────────────────────────────────
+// creates release v{version} with both zips, or replaces them on an existing one.
+// --target makes gh refuse a commit that hasn't been pushed, rather than tag something else
+
+function publishGithub(dryRun) {
+  const { zip: chrome, version } = findZip("chrome");
+  const { zip: firefox } = findZip("firefox");
+  const tag = `v${version}`;
+  if (dryRun) { console.log(`→ GitHub: ${tag} (dry run — nothing sent)`); return; }
+
+  const run = (cmd, args) => childProcess.execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  let exists = true;
+  try { run("gh", ["release", "view", tag]); } catch (_) { exists = false; }
+  if (exists) run("gh", ["release", "upload", tag, chrome, firefox, "--clobber"]);
+  else run("gh", ["release", "create", tag, chrome, firefox, "--title", tag, "--generate-notes", "--target", run("git", ["rev-parse", "HEAD"]).trim()]);
+  console.log(`✓ GitHub: ${tag} has both packages`);
+}
+
 // ── listing check (read-only) ────────────────────────────────────────────────
 
 async function listVersions() {
@@ -218,13 +239,13 @@ async function listVersions() {
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
-const USAGE = "use --chrome and/or --amo (add --dry-run to check without publishing), or --list";
+const USAGE = "use --chrome, --amo and/or --github (add --dry-run to check without publishing), or --list";
 
 // publishing is public and can't be undone, so nothing is assumed from a missing or mistyped argument
 function checkArgs() {
-  const unknown = args.filter(a => !["--chrome", "--amo", "--list", "--dry-run"].includes(a));
+  const unknown = args.filter(a => !["--chrome", "--amo", "--github", "--list", "--dry-run"].includes(a));
   if (unknown.length) throw new Error(`unknown argument ${unknown.join(" ")} — ${USAGE}`);
-  if (!args.some(a => a !== "--dry-run")) throw new Error(`no store named — ${USAGE}`);
+  if (!args.some(a => a !== "--dry-run")) throw new Error(`no target named — ${USAGE}`);
 }
 
 (async () => {
@@ -235,6 +256,7 @@ function checkArgs() {
     } else {
       if (args.includes("--chrome")) await publishChrome(dryRun);
       if (args.includes("--amo")) await publishAmo(dryRun);
+      if (args.includes("--github")) publishGithub(dryRun);
     }
   } catch (e) {
     console.error(`✗ ${e.message}`);

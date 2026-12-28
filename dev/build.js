@@ -1,5 +1,6 @@
 // Produces dist/markoff-chrome-{version}.zip and dist/markoff-firefox-{version}.zip
 // Run: node dev/build.js
+// dist/ is ignored by git. "node dev/publish.js --github" attaches the zips to a release.
 // No dependencies beyond Node built-ins.
 
 const fs   = require("fs");

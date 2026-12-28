@@ -32,6 +32,13 @@ write("dev/publish.config.json", JSON.stringify({
 }));
 write("stub.js", `
 const fs = require("fs");
+require("child_process").execFileSync = (cmd, args) => {
+  fs.appendFileSync(${JSON.stringify(LOG)}, cmd + " " + args.join(" ") + "\\n");
+  if (cmd === "git") return "abc123\\n";
+  if (args[1] === "view" && !process.env.RELEASE_EXISTS) throw new Error("release not found");
+  if (args[1] === "create" && process.env.GH_FAIL) throw new Error("gh: could not create the release");
+  return "";
+};
 global.fetch = async (url, opts = {}) => {
   url = String(url);
   fs.appendFileSync(${JSON.stringify(LOG)}, (opts.method || "GET") + " " + url + "\\n");
@@ -112,6 +119,32 @@ test("R20", "--list shows both stores and sends no upload", () => {
   assert.strictEqual(r.code, 0, r.out);
   assert.match(r.out, /AMO: +v1\.0 \(status: public\)/);
   assert.ok(!uploadsChrome(r) && !publishesChrome(r) && !uploadsAmo(r), r.requests.join(", "));
+});
+
+// ── GitHub release: packages are attached, never committed ──────────────────
+const gh = (r) => r.requests.filter(q => q.startsWith("gh "));
+test("GH", "--github creates the release with both zips and touches no store", () => {
+  const r = run(["--github"]);
+  assert.strictEqual(r.code, 0, r.out);
+  const made = gh(r).find(q => q.startsWith("gh release create v9.9.9 "));
+  assert.match(made ?? "", /markoff-chrome-9\.9\.9\.zip .*markoff-firefox-9\.9\.9\.zip.*--target abc123/);
+  assert.ok(!uploadsChrome(r) && !uploadsAmo(r), r.requests.join(", "));
+});
+test("GH", "--github replaces the zips on an existing release", () => {
+  const r = run(["--github"], { RELEASE_EXISTS: "1" });
+  assert.strictEqual(r.code, 0, r.out);
+  assert.ok(gh(r).some(q => q.startsWith("gh release upload v9.9.9 ") && q.endsWith("--clobber")), r.requests.join(", "));
+});
+test("GH", "--github --dry-run runs nothing", () => {
+  const r = run(["--github", "--dry-run"]);
+  assert.strictEqual(r.code, 0, r.out);
+  assert.deepStrictEqual(r.requests, []);
+});
+test("GH", "a failed release is a failed run", () => {
+  assert.notStrictEqual(run(["--github"], { GH_FAIL: "1" }).code, 0);
+});
+test("GH", "publishing to the stores makes no release", () => {
+  assert.deepStrictEqual(gh(run(["--chrome", "--amo"])), []);
 });
 
 // ── run ──────────────────────────────────────────────────────────────────────

@@ -150,12 +150,12 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "ut
 
 check("Chrome zip exists", () => {
   const zip = path.join(ROOT, "dist", `markoff-chrome-${VERSION}.zip`);
-  return { pass: fs.existsSync(zip), detail: zip };
+  return { pass: fs.existsSync(zip), detail: fs.existsSync(zip) ? path.relative(ROOT, zip) : "run node dev/build.js" };
 });
 
 check("Firefox zip exists", () => {
   const zip = path.join(ROOT, "dist", `markoff-firefox-${VERSION}.zip`);
-  return { pass: fs.existsSync(zip), detail: zip };
+  return { pass: fs.existsSync(zip), detail: fs.existsSync(zip) ? path.relative(ROOT, zip) : "run node dev/build.js" };
 });
 
 // ── Summary ──────────────────────────────────────────────────────────────────
