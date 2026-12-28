@@ -40,7 +40,7 @@
 
   function isListingPage(pathname = location.pathname) {
     // detailUrlPattern takes priority — if the url matches, it's a product page, not a listing
-    // harvey norman and the iconic both have product urls ending in .html
+    // harvey norman has product urls ending in .html
     // without this check, related-product carousels would fool the DOM fallback below
     if (site.detailUrlPattern && new RegExp(site.detailUrlPattern).test(pathname)) return false;
 
@@ -161,8 +161,8 @@
     // the observer on document.body can't see into a shadow root, and tiles fill theirs late
     if (selectors.shadowBadge && card.shadowRoot) observer.observe(card.shadowRoot, WATCH);
     if (selectors.badge) {
-      // check root element first — the iconic puts data-track-affiliation on the card div itself
-      // not on a child, so card.matches() needs to run before querySelector
+      // check root element first — a badge can be an attribute on the card itself, not a child,
+      // so card.matches() needs to run before querySelector
       // a card can carry more than one badge (kmart: Bestseller + Marketplace + Online only) —
       // querySelectorAll + find so badgeText isn't just tested against whichever comes first in the DOM
       const badgeEls = card.matches(selectors.badge) ? [card] : Array.from(card.querySelectorAll(selectors.badge));

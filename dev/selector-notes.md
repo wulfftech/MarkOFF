@@ -220,10 +220,9 @@ Status key:  ✅ Verified   ⏳ Needs inspection   ⚠ Partial
 
 ---
 
-## ⚠ THE ICONIC — theiconic.com.au
+## Removed: THE ICONIC — theiconic.com.au
 
-**Status:** Re-inspected 2026-08 — found and removed a wrong signal, no replacement found yet.  
-**Test URL:** https://www.theiconic.com.au/accessories/ (listing); any `.html` product page (detail)
+**Status:** Removed from the supported sites in v1.2.2. The site does not show who the seller is, so nothing was filtered.  
 
 **Notes:**
 - The previously-shipped badge selector (`[data-track-affiliation='citrus'], .sponsored-message`)

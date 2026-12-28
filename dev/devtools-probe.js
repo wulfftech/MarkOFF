@@ -124,7 +124,7 @@
   console.groupEnd();
 
   // ── D. JSON-LD scan ────────────────────────────────────────────────────────
-  // Some sites embed seller info in structured data (useful for Kogan/THE ICONIC)
+  // Some sites embed seller info in structured data (useful for Kogan)
   const jsonLdScripts = Array.from(document.querySelectorAll('script[type="application/ld+json"]'));
   if (jsonLdScripts.length > 0) {
     console.group(`JSON-LD structured data (${jsonLdScripts.length} blocks):`);

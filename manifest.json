@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "MarkOFF",
-  "version": "1.2.1",
-  "description": "Australian retailers now sell other people's stuff on their websites. MarkOFF hides the marketplace sellers. 12 sites supported.",
+  "version": "1.2.2",
+  "description": "Australian retailers now sell other people's stuff on their websites. MarkOFF hides the marketplace sellers. 11 sites supported.",
   "homepage_url": "https://github.com/wulfftech/MarkOFF",
 
   "icons": {
@@ -41,8 +41,6 @@
         "https://jbhifi.com.au/*",
         "https://www.kogan.com/*",
         "https://kogan.com/*",
-        "https://www.theiconic.com.au/*",
-        "https://theiconic.com.au/*",
         "https://www.harveynorman.com.au/*",
         "https://harveynorman.com.au/*",
         "https://www.myer.com.au/*",

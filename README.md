@@ -33,7 +33,6 @@
 | Harvey Norman (Customer Direct) | `ONLINE ONLY` flag on listing cards, detail page warning |
 | Myer (Myer Market) | Detail page warning (listing pages don't expose seller identity) |
 | Kogan | Detail page warning with own-seller suppression |
-| THE ICONIC | Currently unverified - seller identity hidden client-side |
 | Jaycar | URL param `?excludeEa=1` (Extended Assortment) on search + category pages |
 | Chemist Warehouse | `Online only` badge or `MP-` product image on cards, detail page warning |
 | Baby Bunting | `Marketplace` pill on product cards, detail page warning |
@@ -82,8 +81,6 @@ icons/                icon assets
 * Retailers update their shit constantly. If filtering breaks on a site, it's a selector - find the new one with the devtools probe, update `sites.js`, set `inspected: true`, done. That's basically programming.
 
 * Harvey Norman uses "ONLINE ONLY" as the listing-page signal for Customer Direct items. Real transparent of them. Put the item on clearance and the flag says "Clearance" instead, so some slip through listings. The product page still warns you.
-
-* THE ICONIC hides seller identity on listing and product pages entirely. Their old `data-track-affiliation` badge turned out to be Citrus sponsored-ad placements, not seller identity, so it's disabled until they leak a real signal. About 42% of their GMV is third-party, so statistically you're probably fine.
 
 * Woolworths' "Hide Everyday Market" button filters at the server level by adding `isHideEverydayMarketProducts=true` to the URL. This means it also applies to pagination and any sharing of the filtered URL, which is a nice side effect.
 

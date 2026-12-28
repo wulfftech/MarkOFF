@@ -217,38 +217,6 @@ const MARKOFF_SITES = [
     notes: "Detail-only — no seller badge on listing cards. card left empty because Kogan product pages render 18 <article> tiles in related-product rails, which previously fooled the DOM fallback into treating product pages as listing pages (fixed Nov 2026).",
   },
 
-  // ── THE ICONIC ────────────────────────────────────────────────────────────
-
-  {
-    id: "theiconic",
-    name: "THE ICONIC",
-    domain: "theiconic.com.au",
-    active: true,
-    inspected: false,
-    selectors: {
-      // AngularJS app — div.product.columns is a stable semantic class
-      card:   "div.product.columns",
-      // [data-track-affiliation='citrus'] / .sponsored-message were previously (wrongly) used
-      // as the marketplace badge — re-inspected Aug 2026 and confirmed it's Citrus retail-media
-      // ad tracking (the element literally renders "Sponsored"), unrelated to seller identity.
-      // Removed rather than left in: it was flagging paid 1P ad placements as marketplace.
-      // No replacement signal found — checked JSON-LD (no seller field), the Delivery & Returns
-      // accordion (generic postcode/returns text only, no seller/dispatch mention) on a normal
-      // item and on a confirmed dropship-style listing (generic-brand yoga mat). THE ICONIC does
-      // not appear to expose per-item seller identity anywhere client-side.
-      badge:  "",
-      // no reliable detail-page signal found
-      // "cannot be returned" applies to ALL non-returnable products, not just marketplace ones
-      // so detail-page warnings are disabled for the iconic
-      detail: "",
-    },
-    // product detail pages end in .html — prevents DOM fallback from treating them
-    // as listing pages when related-product carousels are present
-    detailUrlPattern: "\\.html",
-    listingPatterns: ["/women/", "/men/", "/kids/", "/sport/", "/sale/", "/new-arrivals/", "/search/", "/all/"],
-    notes: "No working seller signal as of Aug 2026 re-inspection — the old data-track-affiliation/.sponsored-message badge was misidentifying Citrus sponsored-ad placements as marketplace items and has been removed. Site currently provides no marketplace protection; needs fresh research (mobile app API? cookie-gated field?) to find a real signal. ~42% 3P GMV per prior research.",
-  },
-
   // ── Jaycar ────────────────────────────────────────────────────────────────
 
   {

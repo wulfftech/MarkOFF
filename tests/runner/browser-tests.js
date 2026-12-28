@@ -19,7 +19,6 @@
       "harveynorman.com.au": "harveynorman",
       "myer.com.au": "myer",
       "kogan.com": "kogan",
-      "theiconic.com.au": "theiconic",
       "jaycar.com.au": "jaycar",
       "babybunting.com.au": "babybunting",
       "chemistwarehouse.com.au": "chemistwarehouse",

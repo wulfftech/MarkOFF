@@ -13,7 +13,7 @@ Stand-in runs: `tests/runner/fixture-tests.js` (the same extension in headless C
 
 ## Category A — Per-retailer filtering (tests A-01 → A-70)
 
-The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey Norman, Myer, Kogan, THE ICONIC, Jaycar. Chemist Warehouse and Baby Bunting are in category B.
+The original retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey Norman, Myer, Kogan, Jaycar. Chemist Warehouse and Baby Bunting are in category B.
 
 ### A-01 Big W — card selector matches live products
 - **Site:** bigw.com.au
@@ -364,32 +364,6 @@ The original ten retailers: Big W, Woolworths, Bunnings, Kmart, JB Hi-Fi, Harvey
 
 ---
 
-### A-53 THE ICONIC — `inspected: false`, no filtering
-- **Site:** theiconic.com.au
-- **Page:** /women/clothing/
-- **Assertion:** extension loads but does not hide/highlight any cards (no selectors)
-- **Status:** ✅ Verified (60 cards, 0 marketplace signals in DOM/scripts)
-
-### A-54 THE ICONIC — no false positives from Citrus sponsored ads
-- **Site:** theiconic.com.au
-- **Page:** /accessories/
-- **Assertion:** `data-track-affiliation`/`.sponsored-message` NOT used (removed Aug 2026)
-- **Status:** ✅ Verified (removed from sites.js)
-
-### A-55 THE ICONIC — popup shows "unverified" tag
-- **Site:** theiconic.com.au
-- **Page:** any
-- **Assertion:** popup renders `tag-unverified` for THE ICONIC
-- **Status:** ✅ Verified (popup D-02, 2026-11-07)
-
-### A-56 THE ICONIC — detail page no warning
-- **Site:** theiconic.com.au
-- **Page:** *.html product page
-- **Assertion:** no `#markoff-detail-warning` (detail selector empty)
-- **Status:** ✅ Verified (no seller signal)
-
----
-
 ### A-57 Jaycar — URL param `?excludeEa=1` injected
 - **Site:** jaycar.com.au
 - **Page:** /3d-printers-supplies/c/10
@@ -681,9 +655,9 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Assertion:** site-inactive class on officeworks/coles/rebelsport/catch
 - **Status:** ✅ Verified (live run 2026-12-12: 16 rows, 4 inactive)
 
-### D-02 — Popup shows "unverified" tag for theiconic only
+### D-02 — Popup shows the "unverified" tag only where `inspected` is false
 - **Assertion:** tag-unverified class where inspected === false
-- **Status:** ✅ Verified (live run 2026-12-12: only THE ICONIC)
+- **Status:** ✅ Verified 2026-12-28 (headless, extension popup: no tags, every active site is inspected)
 
 ### D-03 — Popup shows "detail only" tag for myer, kogan, harveynorman
 - **Assertion:** tag-detail-only class where badge empty but detail set
@@ -714,11 +688,11 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 ## Category E — Build / packaging / release (tests E-01 → E-08)
 
 ### E-01 — `node dev/build.js` produces Chrome zip
-- **Assertion:** dist/markoff-chrome-1.1.2.zip exists; contains 10 files
+- **Assertion:** dist/markoff-chrome-<version>.zip exists; contains 11 files
 - **Status:** ✅ Verified
 
 ### E-02 — `node dev/build.js` produces Firefox zip
-- **Assertion:** dist/markoff-firefox-1.1.2.zip exists; contains 10 files
+- **Assertion:** dist/markoff-firefox-<version>.zip exists; contains 11 files
 - **Status:** ✅ Verified
 
 ### E-03 — Chrome manifest_version = 3, no browser_specific_settings
@@ -742,7 +716,7 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Status:** ✅ Verified (all CRLF)
 
 ### E-08 — Version consistent across manifest and zips
-- **Assertion:** manifest.json version = 1.1.2; zip filenames match
+- **Assertion:** manifest.json version matches the zip filenames
 - **Status:** ✅ Verified
 
 ---
@@ -777,10 +751,6 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 - **Assertion:** shadowOwnSeller: "woolworths" overrides global FIRST_PARTY_NAMES
 - **Status:** ✅ Verified Aug 2026
 
-### F-08 — THE ICONIC Citrus sponsored-ad signal removed (no false positives)
-- **Assertion:** `data-track-affiliation` not in sites.js badge selector
-- **Status:** ✅ Verified Aug 2026
-
 ### F-09 — A page script cannot reload the extension
 - **Assertion:** window.postMessage({type: 'MARKOFF_RELOAD'}) leaves the service worker running
 - **Status:** ✅ Verified 2026-12-24 (`fixture-tests.js`, stand-in page). The dev reload bridge this test used to cover is removed
@@ -799,13 +769,13 @@ Chemist Warehouse and Baby Bunting are switched on. Rebel Sport turned out to ha
 
 | Category | Tests | Verified | Failing | Pending / blocked |
 |----------|-------|----------|---------|---------|
-| A — Per-retailer filtering | 73 | 70 | 0 | 3 |
+| A — Per-retailer filtering | 69 | 66 | 0 | 3 |
 | B — New marketplaces | 20 | 20 | 0 | 0 |
 | C — Filter engine | 17 | 17 | 0 | 0 |
 | D — Popup UI | 8 | 8 | 0 | 0 |
 | E — Build/packaging | 8 | 8 | 0 | 0 |
-| F — Regression/edge | 11 | 11 | 0 | 0 |
-| **Total** | **137** | **134** | **0** | **3** |
+| F — Regression/edge | 10 | 10 | 0 | 0 |
+| **Total** | **132** | **129** | **0** | **3** |
 
 The 3 open tests are Big W (A-06, A-08) and Woolworths (A-10). Both sites were offline on 2026-12-13.
 

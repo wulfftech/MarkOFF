@@ -489,17 +489,6 @@ suites.kogan = async (page) => {
   if (!fp) rec("A-50", null, "no Kogan.com-sold PDP among sampled links");
 };
 
-suites.theiconic = async (page) => {
-  const s = site("theiconic");
-  await open(page, "https://www.theiconic.com.au/women-clothing/", 6000);
-  let sn = await snapshot(page, s);
-  if (sn.cards === 0) { await open(page, "https://www.theiconic.com.au/women/clothing/", 6000); sn = await snapshot(page, s); }
-  if (blocked(sn)) return rec("A-theiconic", null, `blocked: ${sn.title}`);
-  rec("A-53", sn.hidden === 0 && sn.highlighted === 0, `${sn.path} cards=${sn.cards} hidden=${sn.hidden}`);
-  const pdp = (await anyLinks(page, "\\.html$", 2))[0];
-  if (pdp) { await open(page, pdp); const d = await snapshot(page, s); rec("A-56", !d.warning, `${d.path} warning=${d.warning}`); }
-};
-
 suites.jaycar = async (page) => {
   const s = site("jaycar");
   await open(page, "https://www.jaycar.com.au/3d-printers-supplies/c/10", 7000);
@@ -593,7 +582,7 @@ suites.popup = async (page, extId) => {
   const by = (n) => rows.find((r) => r.name && r.name.startsWith(n));
   const inactive = rows.filter((r) => r.inactive).map((r) => r.name);
   rec("D-01", rows.length === SITES.length && inactive.length === SITES.filter((x) => x.active === false).length, `rows=${rows.length}, inactive=${inactive.join(", ")}`);
-  rec("D-02", by("THE ICONIC")?.unverified === true, `unverified tags: ${rows.filter((r) => r.unverified).map((r) => r.name).join(", ") || "none"}`);
+  rec("D-02", rows.every((r) => !r.unverified), `unverified tags: ${rows.filter((r) => r.unverified).map((r) => r.name).join(", ") || "none"}`);
   rec("D-03", ["Myer", "Kogan"].every((n) => by(n)?.detailOnly), `detail-only tags: ${rows.filter((r) => r.detailOnly).map((r) => r.name).join(", ")}`);
   rec("D-08", rows.filter((r) => r.inactive).every((r) => r.disabled), "inactive rows have disabled inputs");
   const ver = await page.textContent("#aboutVersion");
@@ -646,7 +635,7 @@ suites.popup = async (page, extId) => {
   page.on("console", (m) => { if (m.type() === "error" && /chrome-extension:\/\/(?!invalid)/.test(m.location()?.url || "")) consoleErrors.push(`${page.url()} :: ${m.text()} :: ${m.location().url}`); });
   page.on("pageerror", (e) => { if (/chrome-extension:/.test(e.stack || "")) consoleErrors.push(`${page.url()} :: ${e.message}`); });
 
-  const order = ["popup", "offsite", "bigw", "bunnings", "kmart", "jbhifi", "harveynorman", "myer", "kogan", "theiconic", "jaycar", "woolworths", "babybunting", "chemistwarehouse", "reload"];
+  const order = ["popup", "offsite", "bigw", "bunnings", "kmart", "jbhifi", "harveynorman", "myer", "kogan", "jaycar", "woolworths", "babybunting", "chemistwarehouse", "reload"];
   for (const id of order) {
     if (ONLY.length && !ONLY.includes(id)) continue;
     console.log(`\n== ${id} ==`);
